@@ -1,5 +1,7 @@
 "use client";
 
+import { UR5 } from "@/config/robots";
+import { buildRobotArm, setJointAngles } from "@/lib/robotGeometry";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -24,8 +26,8 @@ export default function SimulatorCanvas() {
 
     // Camera
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-    camera.position.set(3, 3, 5);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(3, 2.5, 3);
+    camera.lookAt(0.5, 1.2, 0);
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -66,23 +68,20 @@ export default function SimulatorCanvas() {
     const axesHelper = new THREE.AxesHelper(1.5);
     scene.add(axesHelper);
 
-    // Hello cube
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshStandardMaterial({
-      color: "#7F77DD",
-      metalness: 0.3,
-      roughness: 0.4,
-    });
-    const cube = new THREE.Mesh(geometry, material);
-    cube.position.set(0, 0.5, 0);
-    cube.castShadow = true;
-    scene.add(cube);
+    const arm = buildRobotArm(UR5);
+    arm.rootGroup.position.set(0, 0, 0);
+    arm.rootGroup.rotation.set(0, 0, 0);
+    arm.rootGroup.scale.set(1, 1, 1);
+    scene.add(arm.rootGroup);
+
+    // Test pose — slight angles to show arm is not flat
+    const testAngles = [0, 45, -90, -45, 90, 0];
+    setJointAngles(arm, testAngles);
 
     // Animation loop
     let animationId: number;
     const animate = () => {
       animationId = requestAnimationFrame(animate);
-      cube.rotation.y += 0.005;
       controls.update();
       renderer.render(scene, camera);
     };
