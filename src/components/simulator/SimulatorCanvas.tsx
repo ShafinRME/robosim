@@ -1,12 +1,19 @@
 "use client";
 
-import { UR5 } from "@/config/robots";
-import { buildRobotArm, setJointAngles } from "@/lib/robotGeometry";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RobotArm } from "@/lib/robotGeometry";
 
-export default function SimulatorCanvas() {
+interface SimulatorCanvasProps {
+  onInit: () => RobotArm;
+  anglesRef: React.MutableRefObject<number[]>;
+}
+
+export default function SimulatorCanvas({
+  onInit,
+  anglesRef,
+}: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
 
@@ -43,6 +50,7 @@ export default function SimulatorCanvas() {
     controls.dampingFactor = 0.05;
     controls.minDistance = 2;
     controls.maxDistance = 20;
+    controls.target.set(0.5, 1.2, 0);
 
     // Lighting
     const ambientLight = new THREE.AmbientLight("#ffffff", 0.4);
@@ -68,15 +76,10 @@ export default function SimulatorCanvas() {
     const axesHelper = new THREE.AxesHelper(1.5);
     scene.add(axesHelper);
 
-    const arm = buildRobotArm(UR5);
+    // Build robot arm via hook
+    const arm = onInit();
     arm.rootGroup.position.set(0, 0, 0);
-    arm.rootGroup.rotation.set(0, 0, 0);
-    arm.rootGroup.scale.set(1, 1, 1);
     scene.add(arm.rootGroup);
-
-    // Test pose — slight angles to show arm is not flat
-    const testAngles = [0, 45, -90, -45, 90, 0];
-    setJointAngles(arm, testAngles);
 
     // Animation loop
     let animationId: number;
@@ -87,7 +90,7 @@ export default function SimulatorCanvas() {
     };
     animate();
 
-    // Resize handler
+    // Resize
     const handleResize = () => {
       const w = mount.clientWidth;
       const h = mount.clientHeight;
@@ -108,7 +111,7 @@ export default function SimulatorCanvas() {
       }
       initializedRef.current = false;
     };
-  }, []);
+  }, [onInit]);
 
   return (
     <div
