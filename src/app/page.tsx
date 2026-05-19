@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
 import { UR5 } from "@/config/robots";
+import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -46,8 +47,14 @@ const SimulatorCanvas = dynamic(
 );
 
 export default function Home() {
-  const { angles, anglesRef, initArm, updateAngle, resetAngles } =
-    useRobotArm(UR5);
+  const {
+    angles,
+    anglesRef,
+    endEffectorPose,
+    initArm,
+    updateAngle,
+    resetAngles,
+  } = useRobotArm(UR5);
 
   return (
     <main
@@ -67,6 +74,8 @@ export default function Home() {
         onAngleChange={updateAngle}
         onReset={resetAngles}
       />
+
+      <EndEffectorPanel pose={endEffectorPose} />
     </main>
   );
 }
