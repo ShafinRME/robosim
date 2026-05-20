@@ -1,10 +1,10 @@
 "use client";
-
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
+import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
+import IKPanel from "@/components/panels/IKPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
 import { UR5 } from "@/config/robots";
-import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -31,13 +31,7 @@ const SimulatorCanvas = dynamic(
           >
             RoboSim
           </div>
-          <p
-            style={{
-              color: "rgba(255,255,255,0.4)",
-              fontSize: "14px",
-              animation: "pulse 1.5s infinite",
-            }}
-          >
+          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "14px" }}>
             Loading 3D Engine...
           </p>
         </div>
@@ -55,6 +49,12 @@ export default function Home() {
     updateAngle,
     resetAngles,
   } = useRobotArm(UR5);
+
+  // Called by IKPanel when solver animates to solution
+  // Feeds each interpolated frame back into useRobotArm
+  const handleIKSolved = (newAngles: number[]) => {
+    newAngles.forEach((angle, i) => updateAngle(i, angle));
+  };
 
   return (
     <main
@@ -76,6 +76,8 @@ export default function Home() {
       />
 
       <EndEffectorPanel pose={endEffectorPose} />
+
+      <IKPanel config={UR5} currentAngles={angles} onSolved={handleIKSolved} />
     </main>
   );
 }

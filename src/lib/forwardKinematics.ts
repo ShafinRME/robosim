@@ -71,23 +71,31 @@ export function computeFK(
   }
 
   // Extract position from last column
-  const x = T[3];
-  const y = T[7];
-  const z = T[11];
+  const x = T[3],
+    y = T[7],
+    z = T[11];
 
-  // Extract Roll Pitch Yaw from rotation matrix
-  // Using ZYX Euler convention
-  const r11 = T[0],
-    r21 = T[4],
-    r31 = T[8];
-  const r32 = T[9],
-    r33 = T[10];
-  const r12 = T[1],
-    r13 = T[2];
+  // Row-major flat layout:
+  // [0]r00 [1]r01 [2]r02 [3]tx
+  // [4]r10 [5]r11 [6]r12 [7]ty
+  // [8]r20 [9]r21 [10]r22 [11]tz
+  const r00 = T[0],
+    r10 = T[4],
+    r20 = T[8];
+  const r21 = T[9],
+    r22 = T[10];
+  const r01 = T[1],
+    r11 = T[5];
 
-  const pitch = Math.atan2(-r31, Math.sqrt(r32 * r32 + r33 * r33));
-  const roll = Math.atan2(r32 / Math.cos(pitch), r33 / Math.cos(pitch));
-  const yaw = Math.atan2(r21 / Math.cos(pitch), r11 / Math.cos(pitch));
+  // ZYX Euler: pitch=atan2(-r20, sqrt(r00²+r10²))
+  const pitch = Math.atan2(-r20, Math.sqrt(r00 * r00 + r10 * r10));
+  const cosPitch = Math.cos(pitch);
+  const roll =
+    Math.abs(cosPitch) > 1e-6
+      ? Math.atan2(r21 / cosPitch, r22 / cosPitch)
+      : Math.atan2(-r22, r11); // gimbal lock fallback
+  const yaw =
+    Math.abs(cosPitch) > 1e-6 ? Math.atan2(r10 / cosPitch, r00 / cosPitch) : 0;
 
   const toDeg = (r: number) => (r * 180) / Math.PI;
 
