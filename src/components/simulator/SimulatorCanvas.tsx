@@ -4,18 +4,35 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RobotArm } from "@/lib/robotGeometry";
+import { createTargetMarker, TargetMarker } from "@/lib/targetMarker";
+import {
+  createWorkspaceVisualizer,
+  WorkspaceVisualizer,
+} from "@/lib/workspaceVisualizer";
+import { RobotConfig } from "@/types/robot";
 
 interface SimulatorCanvasProps {
   onInit: () => RobotArm;
-  anglesRef: React.MutableRefObject<number[]>;
+  anglesRef: React.RefObject<number[]>;
+  ikTarget?: { x: number; y: number; z: number };
+  ikStatus?: "idle" | "solved" | "failed";
+  showWorkspace?: boolean;
+  config: RobotConfig;
 }
 
 export default function SimulatorCanvas({
   onInit,
   anglesRef,
+  config,
+  ikTarget,
+  ikStatus = "idle",
+  showWorkspace = false,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
+  const markerRef = useRef<TargetMarker | null>(null);
+  const clockRef = useRef({ getElapsed: 0, lastTime: 0 });
+  const workspaceRef = useRef<WorkspaceVisualizer | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -81,10 +98,26 @@ export default function SimulatorCanvas({
     arm.rootGroup.position.set(0, 0, 0);
     scene.add(arm.rootGroup);
 
+    // Target marker
+    const marker = createTargetMarker();
+    markerRef.current = marker;
+    scene.add(marker.group);
+
+    // Workspace visualizer
+    const workspace = createWorkspaceVisualizer();
+    workspaceRef.current = workspace;
+    scene.add(workspace.group);
+
     // Animation loop
     let animationId: number;
     const animate = () => {
       animationId = requestAnimationFrame(animate);
+      const now = performance.now() / 1000;
+      const delta = now - (clockRef.current.lastTime || now);
+      clockRef.current.lastTime = now;
+      if (markerRef.current) {
+        markerRef.current.animate(delta);
+      }
       controls.update();
       renderer.render(scene, camera);
     };
@@ -101,17 +134,44 @@ export default function SimulatorCanvas({
     window.addEventListener("resize", handleResize);
 
     // Cleanup
+    // Cleanup
     return () => {
       cancelAnimationFrame(animationId);
       window.removeEventListener("resize", handleResize);
       controls.dispose();
       renderer.dispose();
+      if (markerRef.current) {
+        markerRef.current.dispose();
+        markerRef.current = null;
+      }
+      if (workspaceRef.current) {
+        workspaceRef.current.dispose();
+        workspaceRef.current = null;
+      }
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
       initializedRef.current = false;
     };
   }, [onInit]);
+
+  // Update marker position + status whenever ikTarget changes
+  useEffect(() => {
+    if (!markerRef.current || !ikTarget) return;
+    markerRef.current.update(ikTarget.x, ikTarget.y, ikTarget.z, ikStatus);
+  }, [ikTarget, ikStatus]);
+
+  // Generate + toggle workspace when showWorkspace changes
+  useEffect(() => {
+    if (!workspaceRef.current) return;
+    if (showWorkspace) {
+      // Generate if not yet done (first time showing)
+      workspaceRef.current.generate(config, 4000);
+      workspaceRef.current.show();
+    } else {
+      workspaceRef.current.hide();
+    }
+  }, [showWorkspace, config]);
 
   return (
     <div

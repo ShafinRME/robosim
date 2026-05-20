@@ -4,7 +4,9 @@ import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
 import IKPanel from "@/components/panels/IKPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
+import { useIKSolver } from "@/hooks/useIKSolver";
 import { UR5 } from "@/config/robots";
+import { useState } from "react";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -50,10 +52,31 @@ export default function Home() {
     resetAngles,
   } = useRobotArm(UR5);
 
-  // Called by IKPanel when solver animates to solution
-  // Feeds each interpolated frame back into useRobotArm
-  const handleIKSolved = (newAngles: number[]) => {
+  // IK solver hook — lives here so page.tsx owns all state
+  const {
+    ikState,
+    setTargetPosition,
+    setTargetRotation,
+    solveIKTarget,
+    stopIK,
+    resetIK,
+  } = useIKSolver(UR5, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
+  });
+
+  // Derive marker status from IK state
+  const [showWorkspace, setShowWorkspace] = useState(false);
+  const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
+    ? "solved"
+    : ikState.hasFailed
+      ? "failed"
+      : "idle";
+
+  // ikTarget in FK coordinate space (what SimulatorCanvas needs)
+  const ikTarget = {
+    x: ikState.targetPosition.x,
+    y: ikState.targetPosition.y,
+    z: ikState.targetPosition.z,
   };
 
   return (
@@ -66,7 +89,14 @@ export default function Home() {
         position: "relative",
       }}
     >
-      <SimulatorCanvas onInit={initArm} anglesRef={anglesRef} />
+      <SimulatorCanvas
+        onInit={initArm}
+        anglesRef={anglesRef}
+        ikTarget={ikTarget}
+        ikStatus={ikStatus}
+        config={UR5}
+        showWorkspace={showWorkspace}
+      />
 
       <JointControlPanel
         config={UR5}
@@ -77,7 +107,19 @@ export default function Home() {
 
       <EndEffectorPanel pose={endEffectorPose} />
 
-      <IKPanel config={UR5} currentAngles={angles} onSolved={handleIKSolved} />
+      {/* IKPanel now gets all state from page.tsx */}
+      <IKPanel
+        config={UR5}
+        currentAngles={angles}
+        ikState={ikState}
+        onSolve={solveIKTarget}
+        onStop={stopIK}
+        onReset={resetIK}
+        onPositionChange={setTargetPosition}
+        onRotationChange={setTargetRotation}
+        showWorkspace={showWorkspace}
+        onToggleWorkspace={() => setShowWorkspace((v) => !v)}
+      />
     </main>
   );
 }

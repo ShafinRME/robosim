@@ -1,14 +1,21 @@
 "use client";
 import { useState } from "react";
-import { useIKSolver } from "@/hooks/useIKSolver";
 import { RobotConfig } from "@/types/robot";
+import { IKState } from "@/hooks/useIKSolver";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface IKPanelProps {
   config: RobotConfig;
   currentAngles: number[];
-  onSolved: (newAngles: number[]) => void;
+  ikState: IKState;
+  showWorkspace: boolean;
+  onToggleWorkspace: () => void;
+  onSolve: () => void;
+  onStop: () => void;
+  onReset: () => void;
+  onPositionChange: (axis: "x" | "y" | "z", value: number) => void;
+  onRotationChange: (axis: "x" | "y" | "z", value: number) => void;
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -242,18 +249,16 @@ function ErrorMeter({
 export default function IKPanel({
   config,
   currentAngles,
-  onSolved,
+  showWorkspace,
+  onToggleWorkspace,
+  ikState,
+  onSolve,
+  onStop,
+  onReset,
+  onPositionChange,
+  onRotationChange,
 }: IKPanelProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-
-  const {
-    ikState,
-    setTargetPosition,
-    setTargetRotation,
-    solveIKTarget,
-    stopIK,
-    resetIK,
-  } = useIKSolver(config, currentAngles, onSolved);
 
   const posAxes = [
     { key: "x" as const, color: "#EF4444", min: -3, max: 3, step: 0.01 },
@@ -432,7 +437,7 @@ export default function IKPanel({
                     step={step}
                     unit="m"
                     color={color}
-                    onChange={(v) => setTargetPosition(key, v)}
+                    onChange={(v) => onPositionChange(key, v)}
                   />
                 ))}
               </div>
@@ -483,7 +488,7 @@ export default function IKPanel({
                     step={step}
                     unit="°"
                     color={color}
-                    onChange={(v) => setTargetRotation(key, v)}
+                    onChange={(v) => onRotationChange(key, v)}
                   />
                 ))}
               </div>
@@ -550,7 +555,7 @@ export default function IKPanel({
             <div style={{ display: "flex", gap: "8px" }}>
               {/* Solve */}
               <button
-                onClick={solveIKTarget}
+                onClick={onSolve}
                 disabled={ikState.isRunning}
                 style={{
                   flex: 1,
@@ -589,7 +594,7 @@ export default function IKPanel({
               {/* Stop */}
               {ikState.isRunning && (
                 <button
-                  onClick={stopIK}
+                  onClick={onStop}
                   style={{
                     padding: "10px 16px",
                     background: "rgba(239,68,68,0.15)",
@@ -608,7 +613,7 @@ export default function IKPanel({
 
               {/* Reset */}
               <button
-                onClick={resetIK}
+                onClick={onReset}
                 disabled={ikState.isRunning}
                 style={{
                   padding: "10px 16px",
@@ -623,6 +628,28 @@ export default function IKPanel({
                 }}
               >
                 ↺
+              </button>
+              {/* Workspace toggle */}
+              <button
+                onClick={onToggleWorkspace}
+                title="Toggle workspace visualizer"
+                style={{
+                  padding: "10px 14px",
+                  background: showWorkspace
+                    ? "rgba(127,119,221,0.3)"
+                    : "rgba(255,255,255,0.05)",
+                  border: showWorkspace
+                    ? "1px solid rgba(127,119,221,0.6)"
+                    : "1px solid rgba(255,255,255,0.12)",
+                  borderRadius: "10px",
+                  color: showWorkspace ? "#7F77DD" : "rgba(255,255,255,0.5)",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }}
+              >
+                ◎
               </button>
             </div>
           </>
