@@ -7,6 +7,8 @@ import { useRobotArm } from "@/hooks/useRobotArm";
 import { useIKSolver } from "@/hooks/useIKSolver";
 import { UR5 } from "@/config/robots";
 import { useState } from "react";
+import WaypointPanel from "@/components/panels/WaypointPanel";
+import { useWaypoints } from "@/hooks/useWaypoints";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -64,6 +66,17 @@ export default function Home() {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
+  const {
+    waypointState,
+    addWaypoint,
+    removeWaypoint,
+    clearWaypoints,
+    runTrajectory,
+    stopTrajectory,
+  } = useWaypoints(UR5, angles, (newAngles) => {
+    newAngles.forEach((angle, i) => updateAngle(i, angle));
+  });
+
   // Derive marker status from IK state
   const [showWorkspace, setShowWorkspace] = useState(false);
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
@@ -72,7 +85,9 @@ export default function Home() {
       ? "failed"
       : "idle";
 
-  // ikTarget in FK coordinate space (what SimulatorCanvas needs)
+  // ikState stores FK coordinates (x, y, z)
+  // targetMarker.update() expects FK coordinates directly
+  // dhGeometry fkPosToThree() handles the Y-up conversion internally
   const ikTarget = {
     x: ikState.targetPosition.x,
     y: ikState.targetPosition.y,
@@ -119,6 +134,16 @@ export default function Home() {
         onRotationChange={setTargetRotation}
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
+      />
+
+      <WaypointPanel
+        waypointState={waypointState}
+        currentTarget={ikTarget}
+        onAdd={addWaypoint}
+        onRemove={removeWaypoint}
+        onClear={clearWaypoints}
+        onRun={runTrajectory}
+        onStop={stopTrajectory}
       />
     </main>
   );

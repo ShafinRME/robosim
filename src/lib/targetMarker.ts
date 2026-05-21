@@ -98,11 +98,9 @@ export function createTargetMarker(): TargetMarker {
     z: number,
     status: "idle" | "solved" | "failed",
   ) => {
-    // FK coords: x=sideways, y=sideways, z=up
-    // Three.js scene: x=right, y=up, z=depth
-    // Your scene has the arm built in Three.js Y-up space
-    // but FK reports in DH Z-up space
-    // Map: scene.x = FK.x, scene.y = FK.z, scene.z = FK.y
+    // FK convention: x=sideways, y=depth, z=up
+    // Three.js convention: x=right, y=up, z=toward camera
+    // Mapping: Three.js(x, y, z) = FK(x, z, y)
     group.position.set(x, z, y);
 
     const c = COLORS[status];

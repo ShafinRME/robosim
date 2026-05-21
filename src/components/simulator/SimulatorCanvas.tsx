@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RobotArm } from "@/lib/robotGeometry";
+import { DHRobotArm } from "@/lib/dhGeometry";
 import { createTargetMarker, TargetMarker } from "@/lib/targetMarker";
 import {
   createWorkspaceVisualizer,
@@ -12,7 +12,7 @@ import {
 import { RobotConfig } from "@/types/robot";
 
 interface SimulatorCanvasProps {
-  onInit: () => RobotArm;
+  onInit: () => DHRobotArm;
   anglesRef: React.RefObject<number[]>;
   ikTarget?: { x: number; y: number; z: number };
   ikStatus?: "idle" | "solved" | "failed";
