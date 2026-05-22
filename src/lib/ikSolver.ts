@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { RobotConfig } from "@/types/robot";
 import { computeFK } from "./forwardKinematics";
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 export interface IKTarget {
   position: THREE.Vector3;
   rotation: THREE.Euler;
@@ -23,43 +25,137 @@ export interface IKConfig {
   damping: number;
   stepSize: number;
   perturbationDeg: number;
+  orientationWeight: number;
 }
 
 export const DEFAULT_IK_CONFIG: IKConfig = {
   maxIterations: 1000,
-  positionTolerance: 0.25, // ← change from 0.05 to 0.25
-  orientationTolerance: 5.0,
-  damping: 0.01,
-  stepSize: 0.5,
+  positionTolerance: 0.05,
+  orientationTolerance: 95.0,
+  damping: 0.5,
+  stepSize: 0.4,
   perturbationDeg: 0.5,
+  orientationWeight: 0.001,
 };
 
-function getFKPosition(
+// ─── FK wrapper ───────────────────────────────────────────────────────────────
+
+function getFKPose(
   config: RobotConfig,
   anglesDeg: number[],
-): [number, number, number] {
+): [number, number, number, number, number, number] {
   const { pose } = computeFK(config, anglesDeg);
-  return [pose.x, pose.y, pose.z];
+  return [pose.x, pose.y, pose.z, pose.roll, pose.pitch, pose.yaw];
 }
+
+// ─── Position error ───────────────────────────────────────────────────────────
+
+function positionError(
+  current: [number, number, number, number, number, number],
+  target: [number, number, number, number, number, number],
+): number {
+  const dx = target[0] - current[0];
+  const dy = target[1] - current[1];
+  const dz = target[2] - current[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+// ─── Orientation error (degrees) ─────────────────────────────────────────────
+
+function orientationError(
+  current: [number, number, number, number, number, number],
+  target: [number, number, number, number, number, number],
+): number {
+  let dr = target[3] - current[3];
+  let dp = target[4] - current[4];
+  let dy = target[5] - current[5];
+  // Wrap to [-180, 180]
+  while (dr > 180) dr -= 360;
+  while (dr < -180) dr += 360;
+  while (dp > 180) dp -= 360;
+  while (dp < -180) dp += 360;
+  while (dy > 180) dy -= 360;
+  while (dy < -180) dy += 360;
+  return Math.sqrt(dr * dr + dp * dp + dy * dy);
+}
+
+// ─── Full 6D error vector ─────────────────────────────────────────────────────
+
+function computeErrorVector(
+  current: [number, number, number, number, number, number],
+  target: [number, number, number, number, number, number],
+  orientationWeight: number,
+): number[] {
+  // Position error (metres)
+  const ex = target[0] - current[0];
+  const ey = target[1] - current[1];
+  const ez = target[2] - current[2];
+
+  // Orientation error (degrees → scaled by weight)
+  let er = target[3] - current[3];
+  let ep = target[4] - current[4];
+  let eyw = target[5] - current[5];
+
+  while (er > 180) er -= 360;
+  while (er < -180) er += 360;
+  while (ep > 180) ep -= 360;
+  while (ep < -180) ep += 360;
+  while (eyw > 180) eyw -= 360;
+  while (eyw < -180) eyw += 360;
+
+  return [
+    ex,
+    ey,
+    ez,
+    er * orientationWeight,
+    ep * orientationWeight,
+    eyw * orientationWeight,
+  ];
+}
+
+// ─── Numerical Jacobian (6 × n) ───────────────────────────────────────────────
 
 function computeJacobian(
   config: RobotConfig,
   anglesDeg: number[],
-  currentPos: [number, number, number],
+  currentPose: [number, number, number, number, number, number],
   deltaDeg: number,
+  orientationWeight: number,
 ): number[][] {
   const n = anglesDeg.length;
-  const J: number[][] = Array.from({ length: 3 }, () => new Array(n).fill(0));
+  const J: number[][] = Array.from({ length: 6 }, () => new Array(n).fill(0));
+
   for (let j = 0; j < n; j++) {
     const perturbed = [...anglesDeg];
     perturbed[j] += deltaDeg;
-    const [px, py, pz] = getFKPosition(config, perturbed);
-    J[0][j] = (px - currentPos[0]) / deltaDeg;
-    J[1][j] = (py - currentPos[1]) / deltaDeg;
-    J[2][j] = (pz - currentPos[2]) / deltaDeg;
+    const perturbedPose = getFKPose(config, perturbed);
+
+    // Position rows
+    J[0][j] = (perturbedPose[0] - currentPose[0]) / deltaDeg;
+    J[1][j] = (perturbedPose[1] - currentPose[1]) / deltaDeg;
+    J[2][j] = (perturbedPose[2] - currentPose[2]) / deltaDeg;
+
+    // Orientation rows (wrap + weight)
+    let dr = perturbedPose[3] - currentPose[3];
+    let dp = perturbedPose[4] - currentPose[4];
+    let dy = perturbedPose[5] - currentPose[5];
+
+    while (dr > 180) dr -= 360;
+    while (dr < -180) dr += 360;
+    while (dp > 180) dp -= 360;
+    while (dp < -180) dp += 360;
+    while (dy > 180) dy -= 360;
+    while (dy < -180) dy += 360;
+
+    J[3][j] = (dr * orientationWeight) / deltaDeg;
+    J[4][j] = (dp * orientationWeight) / deltaDeg;
+    J[5][j] = (dy * orientationWeight) / deltaDeg;
   }
+
   return J;
 }
+
+// ─── Matrix helpers ───────────────────────────────────────────────────────────
 
 function matMul(A: number[][], B: number[][]): number[][] {
   const m = A.length,
@@ -86,13 +182,16 @@ function invertMatrix(A: number[][]): number[][] | null {
     ...row,
     ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
   ]);
+
   for (let col = 0; col < n; col++) {
     let maxRow = col;
     for (let row = col + 1; row < n; row++)
       if (Math.abs(aug[row][col]) > Math.abs(aug[maxRow][col])) maxRow = row;
     [aug[col], aug[maxRow]] = [aug[maxRow], aug[col]];
+
     const pivot = aug[col][col];
     if (Math.abs(pivot) < 1e-12) return null;
+
     for (let j = 0; j < 2 * n; j++) aug[col][j] /= pivot;
     for (let row = 0; row < n; row++) {
       if (row === col) continue;
@@ -107,6 +206,8 @@ function matVecMul(A: number[][], v: number[]): number[] {
   return A.map((row) => row.reduce((sum, val, j) => sum + val * v[j], 0));
 }
 
+// ─── Damped Least Squares (6×6) ───────────────────────────────────────────────
+
 function dampedLeastSquares(
   J: number[][],
   err: number[],
@@ -114,11 +215,13 @@ function dampedLeastSquares(
 ): number[] | null {
   const Jt = transpose(J);
   const JJt = matMul(J, Jt);
-  for (let i = 0; i < 3; i++) JJt[i][i] += lambda;
+  for (let i = 0; i < 6; i++) JJt[i][i] += lambda;
   const inv = invertMatrix(JJt);
   if (!inv) return null;
   return matVecMul(Jt, matVecMul(inv, err));
 }
+
+// ─── Joint clamping ───────────────────────────────────────────────────────────
 
 function clampJoints(anglesDeg: number[], config: RobotConfig): number[] {
   return anglesDeg.map((a, i) => {
@@ -128,86 +231,90 @@ function clampJoints(anglesDeg: number[], config: RobotConfig): number[] {
   });
 }
 
+// ─── Single run from one start config ────────────────────────────────────────
+
 function runIKFromStart(
   initialAngles: number[],
-  tx: number,
-  ty: number,
-  tz: number,
+  target: [number, number, number, number, number, number],
   config: RobotConfig,
   cfg: IKConfig,
 ): IKResult {
   let angles = clampJoints([...initialAngles], config);
-  let positionError = Infinity;
+  let posErr = Infinity;
+  let oriErr = Infinity;
   let iterations = 0;
-  let bestError = Infinity;
+  let bestPosErr = Infinity;
   let bestAngles = [...angles];
 
   for (let iter = 0; iter < cfg.maxIterations; iter++) {
     iterations = iter + 1;
 
-    const [cx, cy, cz] = getFKPosition(config, angles);
-    const err = [tx - cx, ty - cy, tz - cz];
-    positionError = Math.sqrt(err[0] ** 2 + err[1] ** 2 + err[2] ** 2);
+    const current = getFKPose(config, angles);
+    posErr = positionError(current, target);
+    oriErr = orientationError(current, target);
 
-    // Track best solution found
-    if (positionError < bestError) {
-      bestError = positionError;
+    // Track best position solution
+    if (posErr < bestPosErr) {
+      bestPosErr = posErr;
       bestAngles = [...angles];
     }
 
-    if (positionError < cfg.positionTolerance) {
+    // Convergence check
+    if (posErr < cfg.positionTolerance && oriErr < cfg.orientationTolerance) {
       return {
         jointAngles: angles,
         success: true,
         iterations,
-        finalError: positionError,
-        positionError,
-        orientationError: 0,
+        finalError: posErr,
+        positionError: posErr,
+        orientationError: oriErr,
       };
     }
 
-    // Adaptive damping — increase when close to prevent oscillation
-    const adaptiveLambda =
-      positionError < 0.5
-        ? cfg.damping * 10
-        : positionError < 1.0
-          ? cfg.damping * 3
-          : cfg.damping;
+    const errVec = computeErrorVector(current, target, cfg.orientationWeight);
 
     const J = computeJacobian(
       config,
       angles,
-      [cx, cy, cz],
+      current,
       cfg.perturbationDeg,
+      cfg.orientationWeight,
     );
 
-    const dTheta = dampedLeastSquares(J, err, adaptiveLambda);
+    // Adaptive damping
+    const lambda =
+      posErr < 0.3
+        ? cfg.damping * 5
+        : posErr < 1.0
+          ? cfg.damping * 2
+          : cfg.damping;
+
+    const dTheta = dampedLeastSquares(J, errVec, lambda);
     if (!dTheta) break;
 
-    // Adaptive step — small when close
+    // Adaptive step
     const step =
-      positionError < 0.3
-        ? cfg.stepSize * 0.15
-        : positionError < 0.5
-          ? cfg.stepSize * 0.3
-          : positionError < 1.0
-            ? cfg.stepSize * 0.6
-            : cfg.stepSize;
+      posErr < 0.3
+        ? cfg.stepSize * 0.2
+        : posErr < 1.0
+          ? cfg.stepSize * 0.6
+          : cfg.stepSize;
 
     const updated = angles.map((a, i) => a + step * (dTheta[i] ?? 0));
     angles = clampJoints(updated, config);
   }
 
-  // Return best angles found even if not fully converged
   return {
     jointAngles: bestAngles,
     success: false,
     iterations,
-    finalError: bestError,
-    positionError: bestError,
-    orientationError: 0,
+    finalError: bestPosErr,
+    positionError: bestPosErr,
+    orientationError: oriErr,
   };
 }
+
+// ─── Main solver ──────────────────────────────────────────────────────────────
 
 export function solveIK(
   target: IKTarget,
@@ -217,9 +324,16 @@ export function solveIK(
 ): IKResult {
   const cfg = { ...DEFAULT_IK_CONFIG, ...ikConfig };
 
-  const tx = target.position.x;
-  const ty = target.position.y;
-  const tz = target.position.z;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+
+  const targetTuple: [number, number, number, number, number, number] = [
+    target.position.x,
+    target.position.y,
+    target.position.z,
+    toDeg(target.rotation.x),
+    toDeg(target.rotation.y),
+    toDeg(target.rotation.z),
+  ];
 
   const n = config.joints.length;
 
@@ -246,11 +360,11 @@ export function solveIK(
     iterations: 0,
     finalError: Infinity,
     positionError: Infinity,
-    orientationError: 0,
+    orientationError: Infinity,
   };
 
   for (const startAngles of startConfigs) {
-    const result = runIKFromStart(startAngles, tx, ty, tz, config, cfg);
+    const result = runIKFromStart(startAngles, targetTuple, config, cfg);
 
     if (result.success) return result;
 
@@ -259,19 +373,24 @@ export function solveIK(
     }
   }
 
-  // Relax tolerance and retry from best result
+  // Fine-tune if close
   if (bestResult.positionError < 0.3) {
-    const relaxed = runIKFromStart(bestResult.jointAngles, tx, ty, tz, config, {
-      ...cfg,
-      damping: 0.001,
-      stepSize: 0.05,
-      maxIterations: 500,
-    });
-    if (relaxed.positionError < bestResult.positionError) {
-      if (relaxed.positionError < cfg.positionTolerance) {
-        return { ...relaxed, success: true };
+    const refined = runIKFromStart(
+      bestResult.jointAngles,
+      targetTuple,
+      config,
+      {
+        ...cfg,
+        damping: 0.05,
+        stepSize: 0.05,
+        maxIterations: 300,
+      },
+    );
+    if (refined.positionError < bestResult.positionError) {
+      if (refined.positionError < cfg.positionTolerance) {
+        return { ...refined, success: true };
       }
-      return relaxed;
+      return refined;
     }
   }
 

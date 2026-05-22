@@ -267,9 +267,9 @@ export default function IKPanel({
   ];
 
   const rotAxes = [
-    { key: "x" as const, color: "#F97316", min: -180, max: 180, step: 1 },
-    { key: "y" as const, color: "#A855F7", min: -180, max: 180, step: 1 },
-    { key: "z" as const, color: "#06B6D4", min: -180, max: 180, step: 1 },
+    { key: "x" as const, color: "#F97316", min: -180, max: 180, step: 0.5 },
+    { key: "y" as const, color: "#A855F7", min: -180, max: 180, step: 0.5 },
+    { key: "z" as const, color: "#06B6D4", min: -180, max: 180, step: 0.5 },
   ];
 
   return (
@@ -469,13 +469,13 @@ export default function IKPanel({
                     style={{
                       marginLeft: "6px",
                       fontSize: "9px",
-                      color: "rgba(255,165,0,0.7)",
-                      fontWeight: 400,
+                      color: "rgba(29,158,117,0.9)",
+                      fontWeight: 600,
                       textTransform: "none",
                       letterSpacing: 0,
                     }}
                   >
-                    (Day 9+)
+                    ✓ Active
                   </span>
                 </div>
                 {rotAxes.map(({ key, color, min, max, step }, idx) => (
@@ -545,7 +545,7 @@ export default function IKPanel({
                 <ErrorMeter
                   label="ORIENTATION ERROR"
                   value={ikState.orientationError}
-                  maxVal={5}
+                  maxVal={95}
                   color="#F97316"
                 />
               </div>

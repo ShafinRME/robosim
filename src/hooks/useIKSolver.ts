@@ -24,7 +24,7 @@ const DEFAULT_STATE: IKState = {
   positionError: 0,
   orientationError: 0,
   targetPosition: { x: 2.452, y: -0.575, z: -0.017 },
-  targetRotation: { x: 0, y: 0, z: 0 },
+  targetRotation: { x: 90, y: 0, z: 0 },
 };
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
