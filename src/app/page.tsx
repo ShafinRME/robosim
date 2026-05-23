@@ -6,9 +6,11 @@ import IKPanel from "@/components/panels/IKPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
 import { useIKSolver } from "@/hooks/useIKSolver";
 import { UR5 } from "@/config/robots";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import WaypointPanel from "@/components/panels/WaypointPanel";
 import { useWaypoints } from "@/hooks/useWaypoints";
+import GripperPanel from "@/components/panels/GripperPanel";
+import { useGripper } from "@/hooks/useGripper";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -77,8 +79,18 @@ export default function Home() {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
+  const { gripperState, registerGripper, setOpenAmount, open, close, toggle } =
+    useGripper();
+
   // Derive marker status from IK state
   const [showWorkspace, setShowWorkspace] = useState(false);
+  // Called once when arm initializes — registers gripper geometry
+  const handleInit = useCallback(() => {
+    const arm = initArm();
+    registerGripper(arm.gripper);
+    return arm;
+  }, [initArm, registerGripper]);
+
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -105,7 +117,7 @@ export default function Home() {
       }}
     >
       <SimulatorCanvas
-        onInit={initArm}
+        onInit={handleInit}
         anglesRef={anglesRef}
         ikTarget={ikTarget}
         ikStatus={ikStatus}
@@ -144,6 +156,14 @@ export default function Home() {
         onClear={clearWaypoints}
         onRun={runTrajectory}
         onStop={stopTrajectory}
+      />
+
+      <GripperPanel
+        gripperState={gripperState}
+        onOpen={open}
+        onClose={close}
+        onToggle={toggle}
+        onSetAmount={setOpenAmount}
       />
     </main>
   );

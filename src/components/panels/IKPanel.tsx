@@ -289,7 +289,7 @@ export default function IKPanel({
       <div
         style={{
           position: "absolute",
-          bottom: "24px",
+          bottom: "20px",
           left: "50%",
           transform: "translateX(-50%)",
           width: "min(520px, calc(100vw - 48px))",

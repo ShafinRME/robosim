@@ -1,7 +1,7 @@
 "use client";
-
-import { motion } from "framer-motion";
+import { useState } from "react";
 import { EndEffectorPose } from "@/types/robot";
+import { useDraggable } from "@/hooks/useDraggable";
 
 interface EndEffectorPanelProps {
   pose: EndEffectorPose;
@@ -31,24 +31,22 @@ function ValueRow({
         borderBottom: "1px solid rgba(255,255,255,0.05)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <div
-          style={{
-            width: "20px",
-            height: "20px",
-            borderRadius: "4px",
-            background: `${color}22`,
-            border: `1px solid ${color}44`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "10px",
-            fontWeight: 600,
-            color: color,
-          }}
-        >
-          {label}
-        </div>
+      <div
+        style={{
+          width: "20px",
+          height: "20px",
+          borderRadius: "4px",
+          background: `${color}22`,
+          border: `1px solid ${color}44`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "10px",
+          fontWeight: 600,
+          color: color,
+        }}
+      >
+        {label}
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: "3px" }}>
         <span
@@ -72,32 +70,36 @@ function ValueRow({
 }
 
 export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const { pos, onMouseDown } = useDraggable({ x: 24, y: 400 });
+
   return (
-    <motion.div
-      initial={{ x: 100, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ duration: 0.4, ease: "easeOut", delay: 0.1 }}
+    <div
       style={{
-        position: "absolute",
-        top: "20px",
-        right: "20px",
+        position: "fixed",
+        left: pos.x,
+        top: pos.y,
         width: "240px",
-        background: "rgba(10, 10, 10, 0.85)",
+        background: "rgba(10,10,10,0.85)",
         backdropFilter: "blur(16px)",
-        border: "1px solid rgba(29, 158, 117, 0.3)",
+        border: "1px solid rgba(29,158,117,0.3)",
         borderRadius: "16px",
         overflow: "hidden",
-        zIndex: 10,
+        zIndex: 20,
+        userSelect: "none",
       }}
     >
-      {/* Header */}
+      {/* ── Drag handle / Header ── */}
       <div
+        onMouseDown={onMouseDown}
         style={{
-          padding: "14px 16px",
-          borderBottom: "1px solid rgba(29, 158, 117, 0.15)",
+          padding: "12px 16px",
+          borderBottom: collapsed ? "none" : "1px solid rgba(29,158,117,0.15)",
           display: "flex",
           alignItems: "center",
           gap: "8px",
+          cursor: "grab",
+          background: "rgba(29,158,117,0.05)",
         }}
       >
         <div
@@ -115,6 +117,7 @@ export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
             fontWeight: 500,
             color: "#ffffff",
             letterSpacing: "0.04em",
+            flex: 1,
           }}
         >
           End Effector
@@ -122,68 +125,113 @@ export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
         <span
           style={{
             fontSize: "10px",
-            color: "rgba(29, 158, 117, 0.8)",
-            background: "rgba(29, 158, 117, 0.15)",
+            color: "rgba(29,158,117,0.8)",
+            background: "rgba(29,158,117,0.15)",
             padding: "2px 6px",
             borderRadius: "4px",
-            marginLeft: "auto",
           }}
         >
           Live FK
         </span>
-      </div>
-
-      {/* Position section */}
-      <div style={{ padding: "12px 16px 8px" }}>
-        <div
+        {/* Collapse toggle */}
+        <button
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => setCollapsed((v) => !v)}
           style={{
-            fontSize: "10px",
-            fontWeight: 500,
-            color: POSITION_COLOR,
-            letterSpacing: "0.08em",
-            marginBottom: "6px",
-            textTransform: "uppercase",
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: "4px",
+            color: "rgba(255,255,255,0.5)",
+            width: "22px",
+            height: "22px",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "12px",
+            marginLeft: "4px",
           }}
         >
-          Position (m)
-        </div>
-        <ValueRow label="X" value={pose.x} unit="m" color={POSITION_COLOR} />
-        <ValueRow label="Y" value={pose.y} unit="m" color={POSITION_COLOR} />
-        <ValueRow label="Z" value={pose.z} unit="m" color={POSITION_COLOR} />
+          {collapsed ? "▼" : "▲"}
+        </button>
       </div>
 
-      {/* Divider */}
-      <div
-        style={{
-          height: "1px",
-          background: "rgba(255,255,255,0.05)",
-          margin: "0 16px",
-        }}
-      />
-
-      {/* Rotation section */}
-      <div style={{ padding: "8px 16px 14px" }}>
-        <div
-          style={{
-            fontSize: "10px",
-            fontWeight: 500,
-            color: ROTATION_COLOR,
-            letterSpacing: "0.08em",
-            marginBottom: "6px",
-            textTransform: "uppercase",
-          }}
-        >
-          Orientation (deg)
-        </div>
-        <ValueRow label="R" value={pose.roll} unit="°" color={ROTATION_COLOR} />
-        <ValueRow
-          label="P"
-          value={pose.pitch}
-          unit="°"
-          color={ROTATION_COLOR}
-        />
-        <ValueRow label="Y" value={pose.yaw} unit="°" color={ROTATION_COLOR} />
-      </div>
-    </motion.div>
+      {/* ── Body ── */}
+      {!collapsed && (
+        <>
+          <div style={{ padding: "12px 16px 8px" }}>
+            <div
+              style={{
+                fontSize: "10px",
+                fontWeight: 500,
+                color: POSITION_COLOR,
+                letterSpacing: "0.08em",
+                marginBottom: "6px",
+                textTransform: "uppercase",
+              }}
+            >
+              Position (m)
+            </div>
+            <ValueRow
+              label="X"
+              value={pose.x}
+              unit="m"
+              color={POSITION_COLOR}
+            />
+            <ValueRow
+              label="Y"
+              value={pose.y}
+              unit="m"
+              color={POSITION_COLOR}
+            />
+            <ValueRow
+              label="Z"
+              value={pose.z}
+              unit="m"
+              color={POSITION_COLOR}
+            />
+          </div>
+          <div
+            style={{
+              height: "1px",
+              background: "rgba(255,255,255,0.05)",
+              margin: "0 16px",
+            }}
+          />
+          <div style={{ padding: "8px 16px 14px" }}>
+            <div
+              style={{
+                fontSize: "10px",
+                fontWeight: 500,
+                color: ROTATION_COLOR,
+                letterSpacing: "0.08em",
+                marginBottom: "6px",
+                textTransform: "uppercase",
+              }}
+            >
+              Orientation (deg)
+            </div>
+            <ValueRow
+              label="R"
+              value={pose.roll}
+              unit="°"
+              color={ROTATION_COLOR}
+            />
+            <ValueRow
+              label="P"
+              value={pose.pitch}
+              unit="°"
+              color={ROTATION_COLOR}
+            />
+            <ValueRow
+              label="Y"
+              value={pose.yaw}
+              unit="°"
+              color={ROTATION_COLOR}
+            />
+          </div>
+        </>
+      )}
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RobotConfig } from "@/types/robot";
 import { computeFK } from "./forwardKinematics";
+import { createGripper, GripperGeometry } from "./gripperGeometry";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -9,6 +10,7 @@ export interface DHRobotArm {
   jointMeshes: THREE.Mesh[];
   linkMeshes: THREE.Mesh[];
   endEffectorGroup: THREE.Group;
+  gripper: GripperGeometry;
   updatePose: (anglesDeg: number[]) => void;
   dispose: () => void;
 }
@@ -30,16 +32,6 @@ function linkMaterial() {
     color: "#aaaaaa",
     metalness: 0.9,
     roughness: 0.15,
-  });
-}
-
-function eeMaterial() {
-  return new THREE.MeshStandardMaterial({
-    color: "#7F77DD",
-    emissive: "#7F77DD",
-    emissiveIntensity: 0.4,
-    metalness: 0.9,
-    roughness: 0.1,
   });
 }
 
@@ -77,30 +69,6 @@ function mat4ToThree(m: number[]): THREE.Matrix4 {
 function fkPosToThree(m: number[]): THREE.Vector3 {
   return new THREE.Vector3(m[3], m[11], m[7]);
 }
-
-// ─── Build end effector geometry ──────────────────────────────────────────────
-
-function makeEndEffector(color: string): THREE.Group {
-  const g = new THREE.Group();
-
-  const plate = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16),
-    eeMaterial(),
-  );
-  g.add(plate);
-
-  [-0.035, 0.035].forEach((x) => {
-    const finger = new THREE.Mesh(
-      new THREE.BoxGeometry(0.012, 0.07, 0.012),
-      new THREE.MeshStandardMaterial({ color: "#888888" }),
-    );
-    finger.position.set(x, -0.045, 0);
-    g.add(finger);
-  });
-
-  return g;
-}
-
 // ─── Main builder ─────────────────────────────────────────────────────────────
 
 export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
@@ -144,8 +112,10 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     linkMeshes.push(link);
   }
 
-  // End effector group
-  const endEffectorGroup = makeEndEffector(config.color);
+  // End effector group + gripper
+  const endEffectorGroup = new THREE.Group();
+  const gripper = createGripper();
+  endEffectorGroup.add(gripper.group);
   rootGroup.add(endEffectorGroup);
 
   // ── updatePose: reposition everything from FK matrices ────────────────────
@@ -225,6 +195,7 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     });
+    gripper.dispose();
   };
 
   // Initial pose at zero angles
@@ -235,6 +206,7 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     jointMeshes,
     linkMeshes,
     endEffectorGroup,
+    gripper,
     updatePose,
     dispose,
   };
