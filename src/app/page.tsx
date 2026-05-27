@@ -1,16 +1,20 @@
 "use client";
+import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
 import IKPanel from "@/components/panels/IKPanel";
+import WaypointPanel from "@/components/panels/WaypointPanel";
+import GripperPanel from "@/components/panels/GripperPanel";
+import RobotSelectorPanel from "@/components/panels/RobotSelectorPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
 import { useIKSolver } from "@/hooks/useIKSolver";
-import { UR5 } from "@/config/robots";
-import { useCallback, useState } from "react";
-import WaypointPanel from "@/components/panels/WaypointPanel";
 import { useWaypoints } from "@/hooks/useWaypoints";
-import GripperPanel from "@/components/panels/GripperPanel";
 import { useGripper } from "@/hooks/useGripper";
+import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
+import { RobotConfig } from "@/types/robot";
+import { UR5 } from "@/config/robots";
+import { DHRobotArm } from "@/lib/dhGeometry";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -47,6 +51,10 @@ const SimulatorCanvas = dynamic(
 );
 
 export default function Home() {
+  // ── Active robot config state ────────────────────────────────────────────
+  const [activeConfig, setActiveConfig] = useState<RobotConfig | null>(null);
+
+  // ── Robot arm hook — driven by activeConfig ───────────────────────────────
   const {
     angles,
     anglesRef,
@@ -54,9 +62,13 @@ export default function Home() {
     initArm,
     updateAngle,
     resetAngles,
-  } = useRobotArm(UR5);
+  } = useRobotArm(activeConfig ?? UR5);
 
-  // IK solver hook — lives here so page.tsx owns all state
+  // ── Gripper ───────────────────────────────────────────────────────────────
+  const { gripperState, registerGripper, setOpenAmount, open, close, toggle } =
+    useGripper();
+
+  // ── IK solver ─────────────────────────────────────────────────────────────
   const {
     ikState,
     setTargetPosition,
@@ -64,10 +76,11 @@ export default function Home() {
     solveIKTarget,
     stopIK,
     resetIK,
-  } = useIKSolver(UR5, angles, (newAngles) => {
+  } = useIKSolver(activeConfig ?? UR5, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
+  // ── Waypoints ─────────────────────────────────────────────────────────────
   const {
     waypointState,
     addWaypoint,
@@ -75,36 +88,51 @@ export default function Home() {
     clearWaypoints,
     runTrajectory,
     stopTrajectory,
-  } = useWaypoints(UR5, angles, (newAngles) => {
+  } = useWaypoints(activeConfig ?? UR5, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  const { gripperState, registerGripper, setOpenAmount, open, close, toggle } =
-    useGripper();
-
-  // Derive marker status from IK state
+  // ── Workspace toggle ──────────────────────────────────────────────────────
   const [showWorkspace, setShowWorkspace] = useState(false);
-  // Called once when arm initializes — registers gripper geometry
-  const handleInit = useCallback(() => {
+
+  // ── Scene rebuild key — changing this remounts SimulatorCanvas ────────────
+  const [sceneKey, setSceneKey] = useState(0);
+
+  // ── Robot switcher ────────────────────────────────────────────────────────
+  const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
+    (newConfig: RobotConfig) => {
+      setActiveConfig(newConfig);
+      resetAngles();
+      resetIK();
+      clearWaypoints();
+      setShowWorkspace(false);
+      // Increment key to force SimulatorCanvas remount with new robot
+      setSceneKey((k) => k + 1);
+    },
+  );
+
+  // ── Init handler — registers gripper after arm builds ─────────────────────
+  const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
+  // ── IK status + target for marker ────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
       ? "failed"
       : "idle";
 
-  // ikState stores FK coordinates (x, y, z)
-  // targetMarker.update() expects FK coordinates directly
-  // dhGeometry fkPosToThree() handles the Y-up conversion internally
   const ikTarget = {
     x: ikState.targetPosition.x,
     y: ikState.targetPosition.y,
     z: ikState.targetPosition.z,
   };
+
+  // ── Use activeRobot as the config everywhere ──────────────────────────────
+  const config = activeConfig ?? UR5;
 
   return (
     <main
@@ -116,27 +144,49 @@ export default function Home() {
         position: "relative",
       }}
     >
+      {/* Robot selector — top center */}
+      <RobotSelectorPanel
+        robots={allRobots}
+        activeRobotId={activeRobotId}
+        onSelect={selectRobot}
+      />
+
+      {/* 3D Scene */}
       <SimulatorCanvas
+        key={sceneKey}
         onInit={handleInit}
         anglesRef={anglesRef}
         ikTarget={ikTarget}
         ikStatus={ikStatus}
-        config={UR5}
+        config={config}
         showWorkspace={showWorkspace}
       />
 
+      {/* Joint controls — top left */}
       <JointControlPanel
-        config={UR5}
+        config={config}
         angles={angles}
         onAngleChange={updateAngle}
         onReset={resetAngles}
       />
 
+      {/* End effector — draggable */}
       <EndEffectorPanel pose={endEffectorPose} />
 
-      {/* IKPanel now gets all state from page.tsx */}
+      {/* Waypoint panel — below robot selector */}
+      <WaypointPanel
+        waypointState={waypointState}
+        currentTarget={ikTarget}
+        onAdd={addWaypoint}
+        onRemove={removeWaypoint}
+        onClear={clearWaypoints}
+        onRun={runTrajectory}
+        onStop={stopTrajectory}
+      />
+
+      {/* IK panel — bottom center */}
       <IKPanel
-        config={UR5}
+        config={config}
         currentAngles={angles}
         ikState={ikState}
         onSolve={solveIKTarget}
@@ -148,16 +198,7 @@ export default function Home() {
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
       />
 
-      <WaypointPanel
-        waypointState={waypointState}
-        currentTarget={ikTarget}
-        onAdd={addWaypoint}
-        onRemove={removeWaypoint}
-        onClear={clearWaypoints}
-        onRun={runTrajectory}
-        onStop={stopTrajectory}
-      />
-
+      {/* Gripper panel — draggable */}
       <GripperPanel
         gripperState={gripperState}
         onOpen={open}

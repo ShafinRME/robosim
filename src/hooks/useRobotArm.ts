@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { RobotConfig, EndEffectorPose } from "@/types/robot";
 import { DHRobotArm, buildDHRobotArm } from "@/lib/dhGeometry";
 import { computeFK } from "@/lib/forwardKinematics";
@@ -21,12 +21,28 @@ export function useRobotArm(config: RobotConfig) {
   const [endEffectorPose, setEndEffectorPose] =
     useState<EndEffectorPose>(DEFAULT_POSE);
 
-  const initArm = useCallback(() => {
+  // Reset angles when config changes
+  useEffect(() => {
+    const zeros = new Array(config.joints.length).fill(0);
+    anglesRef.current = zeros;
+    // Use setTimeout to avoid setState during render cycle
+    const timer = setTimeout(() => {
+      setAngles(zeros);
+      setEndEffectorPose(DEFAULT_POSE);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [config.id]);
+
+  const initArm = useCallback((): DHRobotArm => {
     const arm = buildDHRobotArm(config);
     armRef.current = arm;
-    arm.updatePose(anglesRef.current);
-    const { pose } = computeFK(config, anglesRef.current);
-    setEndEffectorPose(pose);
+    const zeros = new Array(config.joints.length).fill(0);
+    anglesRef.current = zeros;
+    arm.updatePose(zeros);
+    if (config.joints.length > 0) {
+      const { pose } = computeFK(config, zeros);
+      setEndEffectorPose(pose);
+    }
     return arm;
   }, [config]);
 
@@ -39,8 +55,10 @@ export function useRobotArm(config: RobotConfig) {
       if (armRef.current) {
         armRef.current.updatePose(newAngles);
       }
-      const { pose } = computeFK(config, newAngles);
-      setEndEffectorPose(pose);
+      if (config.joints.length > 0) {
+        const { pose } = computeFK(config, newAngles);
+        setEndEffectorPose(pose);
+      }
     },
     [config],
   );
@@ -52,8 +70,10 @@ export function useRobotArm(config: RobotConfig) {
     if (armRef.current) {
       armRef.current.updatePose(zeros);
     }
-    const { pose } = computeFK(config, zeros);
-    setEndEffectorPose(pose);
+    if (config.joints.length > 0) {
+      const { pose } = computeFK(config, zeros);
+      setEndEffectorPose(pose);
+    }
   }, [config]);
 
   return {

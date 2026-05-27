@@ -40,7 +40,7 @@ export default function WaypointPanel({
       <div
         style={{
           position: "absolute",
-          top: "24px",
+          top: "100px",
           left: "50%",
           transform: "translateX(-50%)",
           width: "min(480px, calc(100vw - 48px))",

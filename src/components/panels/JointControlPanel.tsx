@@ -177,7 +177,7 @@ export default function JointControlPanel({
                     textAlign: "right",
                   }}
                 >
-                  {angles[i].toFixed(1)}°
+                  {(angles[i] ?? 0).toFixed(1)}°
                 </span>
               </div>
 
@@ -187,15 +187,17 @@ export default function JointControlPanel({
                   type="range"
                   min={joint.min}
                   max={joint.max}
-                  step={0.5}
-                  value={angles[i]}
+                  step={joint.max - joint.min < 1 ? 0.001 : 0.5}
+                  value={angles[i] ?? 0}
                   onChange={(e) => onAngleChange(i, parseFloat(e.target.value))}
                   style={{
                     width: "100%",
                     height: "4px",
                     appearance: "none",
                     background: `linear-gradient(to right, ${JOINT_COLORS[i]} ${
-                      ((angles[i] - joint.min) / (joint.max - joint.min)) * 100
+                      (((angles[i] ?? 0) - joint.min) /
+                        (joint.max - joint.min)) *
+                      100
                     }%, rgba(255,255,255,0.1) 0%)`,
                     borderRadius: "2px",
                     outline: "none",
