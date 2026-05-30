@@ -5,10 +5,13 @@ export interface DHParams {
   theta: number;
 }
 
+export type JointType = "revolute" | "prismatic";
+
 export interface JointConfig {
   name: string;
   min: number;
   max: number;
+  jointType?: JointType; // default = revolute
   dhParams: DHParams;
 }
 

@@ -12,6 +12,7 @@ export interface DHRobotArm {
   endEffectorGroup: THREE.Group;
   gripper: GripperGeometry;
   updatePose: (anglesDeg: number[]) => void;
+  setCollisionState: (severity: "none" | "warning" | "critical") => void;
   dispose: () => void;
 }
 
@@ -184,6 +185,31 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     }
   };
 
+  // ── Collision visual feedback ─────────────────────────────────────────────
+
+  const COLORS = {
+    none: { joint: config.color, link: "#aaaaaa" },
+    warning: { joint: "#FBBf24", link: "#c8960a" },
+    critical: { joint: "#EF4444", link: "#aa1111" },
+  };
+
+  const setCollisionState = (severity: "none" | "warning" | "critical") => {
+    const c = COLORS[severity];
+
+    jointMeshes.forEach((mesh) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.color.set(c.joint);
+      mat.emissive.set(c.joint);
+      mat.emissiveIntensity =
+        severity === "critical" ? 0.6 : severity === "warning" ? 0.4 : 0.2;
+    });
+
+    linkMeshes.forEach((mesh) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.color.set(c.link);
+    });
+  };
+
   // ── dispose ───────────────────────────────────────────────────────────────
 
   const dispose = () => {
@@ -208,6 +234,7 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     endEffectorGroup,
     gripper,
     updatePose,
+    setCollisionState,
     dispose,
   };
 }

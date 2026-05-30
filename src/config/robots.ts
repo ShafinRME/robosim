@@ -1,7 +1,5 @@
 import { RobotConfig } from "@/types/robot";
 
-const DEG = Math.PI / 180;
-
 export const UR5: RobotConfig = {
   id: "ur5",
   name: "UR5",
@@ -114,7 +112,7 @@ export const SCARA: RobotConfig = {
       name: "Joint 1",
       min: -180,
       max: 180,
-      dhParams: { a: 0.325 * 3, d: 0, alpha: 0, theta: 0 },
+      dhParams: { a: 0.325 * 3, d: 0.5, alpha: 0, theta: 0 },
     },
     {
       name: "Joint 2",
@@ -124,8 +122,9 @@ export const SCARA: RobotConfig = {
     },
     {
       name: "Z Lift",
-      min: -180,
-      max: 180,
+      min: -0.5,
+      max: 0.5,
+      jointType: "prismatic" as const,
       dhParams: { a: 0, d: 0.6, alpha: 0, theta: 0 },
     },
     {

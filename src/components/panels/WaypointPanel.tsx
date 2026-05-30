@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Waypoint, WaypointState } from "@/hooks/useWaypoints";
+import { WaypointState } from "@/hooks/useWaypoints";
 
 interface WaypointPanelProps {
   waypointState: WaypointState;
@@ -40,7 +40,7 @@ export default function WaypointPanel({
       <div
         style={{
           position: "absolute",
-          top: "100px",
+          top: "120px",
           left: "50%",
           transform: "translateX(-50%)",
           width: "min(480px, calc(100vw - 48px))",

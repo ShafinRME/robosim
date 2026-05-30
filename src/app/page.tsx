@@ -1,5 +1,6 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
@@ -11,6 +12,7 @@ import { useRobotArm } from "@/hooks/useRobotArm";
 import { useIKSolver } from "@/hooks/useIKSolver";
 import { useWaypoints } from "@/hooks/useWaypoints";
 import { useGripper } from "@/hooks/useGripper";
+import { useCollision } from "@/hooks/useCollision";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
 import { RobotConfig } from "@/types/robot";
 import { UR5 } from "@/config/robots";
@@ -51,10 +53,13 @@ const SimulatorCanvas = dynamic(
 );
 
 export default function Home() {
-  // ── Active robot config state ────────────────────────────────────────────
+  // ── 1. Active robot config ────────────────────────────────────────────────
   const [activeConfig, setActiveConfig] = useState<RobotConfig | null>(null);
 
-  // ── Robot arm hook — driven by activeConfig ───────────────────────────────
+  // ── 2. Config (derived — must be early so hooks below can use it) ─────────
+  const config = activeConfig ?? UR5;
+
+  // ── 3. Robot arm ──────────────────────────────────────────────────────────
   const {
     angles,
     anglesRef,
@@ -62,13 +67,13 @@ export default function Home() {
     initArm,
     updateAngle,
     resetAngles,
-  } = useRobotArm(activeConfig ?? UR5);
+  } = useRobotArm(config);
 
-  // ── Gripper ───────────────────────────────────────────────────────────────
+  // ── 4. Gripper ────────────────────────────────────────────────────────────
   const { gripperState, registerGripper, setOpenAmount, open, close, toggle } =
     useGripper();
 
-  // ── IK solver ─────────────────────────────────────────────────────────────
+  // ── 5. IK solver ──────────────────────────────────────────────────────────
   const {
     ikState,
     setTargetPosition,
@@ -76,11 +81,11 @@ export default function Home() {
     solveIKTarget,
     stopIK,
     resetIK,
-  } = useIKSolver(activeConfig ?? UR5, angles, (newAngles) => {
+  } = useIKSolver(config, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  // ── Waypoints ─────────────────────────────────────────────────────────────
+  // ── 6. Waypoints ──────────────────────────────────────────────────────────
   const {
     waypointState,
     addWaypoint,
@@ -88,17 +93,26 @@ export default function Home() {
     clearWaypoints,
     runTrajectory,
     stopTrajectory,
-  } = useWaypoints(activeConfig ?? UR5, angles, (newAngles) => {
+  } = useWaypoints(config, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  // ── Workspace toggle ──────────────────────────────────────────────────────
-  const [showWorkspace, setShowWorkspace] = useState(false);
+  // ── 7. Collision detection ────────────────────────────────────────────────
+  const { collisionState, checkCollision } = useCollision(
+    config,
+    config.id === "scara"
+      ? { minLinkDistance: 0.12, groundY: -0.5 }
+      : config.id === "planar3dof"
+        ? { groundY: -0.5 }
+        : {},
+  );
 
-  // ── Scene rebuild key — changing this remounts SimulatorCanvas ────────────
+  // ── 8. Refs ───────────────────────────────────────────────────────────────
+
+  const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── Robot switcher ────────────────────────────────────────────────────────
+  // ── 9. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -106,19 +120,29 @@ export default function Home() {
       resetIK();
       clearWaypoints();
       setShowWorkspace(false);
-      // Increment key to force SimulatorCanvas remount with new robot
       setSceneKey((k) => k + 1);
     },
   );
 
-  // ── Init handler — registers gripper after arm builds ─────────────────────
+  // ── 10. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── IK status + target for marker ────────────────────────────────────────
+  // ── 11. Angle change with collision check ─────────────────────────────────
+  const handleAngleChange = useCallback(
+    (index: number, value: number) => {
+      updateAngle(index, value);
+      const newAngles = [...anglesRef.current];
+      newAngles[index] = value;
+      checkCollision(newAngles);
+    },
+    [updateAngle, anglesRef, checkCollision],
+  );
+
+  // ── 12. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -131,9 +155,29 @@ export default function Home() {
     z: ikState.targetPosition.z,
   };
 
-  // ── Use activeRobot as the config everywhere ──────────────────────────────
-  const config = activeConfig ?? UR5;
+  const collisionColors = {
+    none: {
+      bg: "rgba(29,158,117,0.15)",
+      border: "rgba(29,158,117,0.4)",
+      text: "#1D9E75",
+      dot: "#1D9E75",
+    },
+    warning: {
+      bg: "rgba(251,191,36,0.15)",
+      border: "rgba(251,191,36,0.4)",
+      text: "#FBBf24",
+      dot: "#FBBf24",
+    },
+    critical: {
+      bg: "rgba(239,68,68,0.15)",
+      border: "rgba(239,68,68,0.4)",
+      text: "#EF4444",
+      dot: "#EF4444",
+    },
+  };
+  const cc = collisionColors[collisionState.result.severity];
 
+  // ── 13. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -151,6 +195,51 @@ export default function Home() {
         onSelect={selectRobot}
       />
 
+      {/* Collision status indicator */}
+      <div
+        style={{
+          position: "absolute",
+          top: "84px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          padding: "4px 12px",
+          borderRadius: "999px",
+          background: cc.bg,
+          border: `1px solid ${cc.border}`,
+          zIndex: 40,
+          transition: "all 0.3s ease",
+        }}
+      >
+        <div
+          style={{
+            width: "6px",
+            height: "6px",
+            borderRadius: "50%",
+            background: cc.dot,
+            boxShadow: `0 0 6px ${cc.dot}`,
+            animation:
+              collisionState.result.severity !== "none"
+                ? "pulse 1s infinite"
+                : "none",
+          }}
+        />
+        <span
+          style={{
+            fontSize: "10px",
+            fontWeight: 600,
+            color: cc.text,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {collisionState.result.severity === "none"
+            ? "✓ No Collision"
+            : collisionState.result.message}
+        </span>
+      </div>
+
       {/* 3D Scene */}
       <SimulatorCanvas
         key={sceneKey}
@@ -160,20 +249,21 @@ export default function Home() {
         ikStatus={ikStatus}
         config={config}
         showWorkspace={showWorkspace}
+        collisionSeverity={collisionState.result.severity}
       />
 
-      {/* Joint controls — top left */}
+      {/* Joint controls */}
       <JointControlPanel
         config={config}
         angles={angles}
-        onAngleChange={updateAngle}
+        onAngleChange={handleAngleChange}
         onReset={resetAngles}
       />
 
       {/* End effector — draggable */}
       <EndEffectorPanel pose={endEffectorPose} />
 
-      {/* Waypoint panel — below robot selector */}
+      {/* Waypoint panel */}
       <WaypointPanel
         waypointState={waypointState}
         currentTarget={ikTarget}
@@ -184,7 +274,7 @@ export default function Home() {
         onStop={stopTrajectory}
       />
 
-      {/* IK panel — bottom center */}
+      {/* IK panel */}
       <IKPanel
         config={config}
         currentAngles={angles}

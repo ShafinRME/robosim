@@ -177,7 +177,10 @@ export default function JointControlPanel({
                     textAlign: "right",
                   }}
                 >
-                  {(angles[i] ?? 0).toFixed(1)}°
+                  {(angles[i] ?? 0).toFixed(
+                    config.joints[i]?.jointType === "prismatic" ? 3 : 1,
+                  )}
+                  {config.joints[i]?.jointType === "prismatic" ? "m" : "°"}
                 </span>
               </div>
 
@@ -217,12 +220,14 @@ export default function JointControlPanel({
                 <span
                   style={{ fontSize: "9px", color: "rgba(255,255,255,0.2)" }}
                 >
-                  {joint.min}°
+                  {joint.min}
+                  {joint.jointType === "prismatic" ? "m" : "°"}
                 </span>
                 <span
                   style={{ fontSize: "9px", color: "rgba(255,255,255,0.2)" }}
                 >
-                  {joint.max}°
+                  {joint.max}
+                  {joint.jointType === "prismatic" ? "m" : "°"}
                 </span>
               </div>
             </div>

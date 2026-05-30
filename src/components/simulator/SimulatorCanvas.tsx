@@ -17,6 +17,7 @@ interface SimulatorCanvasProps {
   ikTarget?: { x: number; y: number; z: number };
   ikStatus?: "idle" | "solved" | "failed";
   showWorkspace?: boolean;
+  collisionSeverity?: "none" | "warning" | "critical";
   config: RobotConfig;
 }
 
@@ -27,12 +28,14 @@ export default function SimulatorCanvas({
   ikTarget,
   ikStatus = "idle",
   showWorkspace = false,
+  collisionSeverity = "none",
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
   const markerRef = useRef<TargetMarker | null>(null);
   const clockRef = useRef({ getElapsed: 0, lastTime: 0 });
   const workspaceRef = useRef<WorkspaceVisualizer | null>(null);
+  const armDHRef = useRef<import("@/lib/dhGeometry").DHRobotArm | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -93,8 +96,9 @@ export default function SimulatorCanvas({
     const axesHelper = new THREE.AxesHelper(1.5);
     scene.add(axesHelper);
 
-    // Build robot arm via hook
+    /// Build robot arm via hook
     const arm = onInit();
+    armDHRef.current = arm;
     arm.rootGroup.position.set(0, 0, 0);
     scene.add(arm.rootGroup);
 
@@ -134,7 +138,6 @@ export default function SimulatorCanvas({
     window.addEventListener("resize", handleResize);
 
     // Cleanup
-    // Cleanup
     return () => {
       cancelAnimationFrame(animationId);
       window.removeEventListener("resize", handleResize);
@@ -172,6 +175,12 @@ export default function SimulatorCanvas({
       workspaceRef.current.hide();
     }
   }, [showWorkspace, config]);
+
+  // Apply collision visual state to arm
+  useEffect(() => {
+    if (!armDHRef.current) return;
+    armDHRef.current.setCollisionState(collisionSeverity);
+  }, [collisionSeverity]);
 
   return (
     <div

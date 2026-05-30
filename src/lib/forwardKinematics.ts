@@ -62,10 +62,24 @@ export function computeFK(
   const matrices: Mat4[] = [];
 
   for (let i = 0; i < config.joints.length; i++) {
-    const { a, d, alpha, theta: thetaOffset } = config.joints[i].dhParams;
-    const theta = (anglesInDegrees[i] * Math.PI) / 180 + thetaOffset;
+    const joint = config.joints[i];
+    const { a, d, alpha, theta: thetaOffset } = joint.dhParams;
+    const isPrismatic = joint.jointType === "prismatic";
 
-    const Ti = dhMatrix(theta, d, a, alpha);
+    let theta: number;
+    let dActual: number;
+
+    if (isPrismatic) {
+      // Prismatic: angle input drives d (linear distance), theta stays fixed
+      theta = thetaOffset;
+      dActual = d + (anglesInDegrees[i] * Math.PI) / 180;
+    } else {
+      // Revolute: angle input drives theta (rotation), d stays fixed
+      theta = (anglesInDegrees[i] * Math.PI) / 180 + thetaOffset;
+      dActual = d;
+    }
+
+    const Ti = dhMatrix(theta, dActual, a, alpha);
     T = multiply(T, Ti);
     matrices.push([...T]);
   }
