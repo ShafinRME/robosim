@@ -14,6 +14,8 @@ import { useGripper } from "@/hooks/useGripper";
 import { useCollision } from "@/hooks/useCollision";
 import { useSingularity } from "@/hooks/useSingularity";
 import SingularityPanel from "@/components/panels/SingularityPanel";
+import { useDynamics } from "@/hooks/useDynamics";
+import DynamicsPanel from "@/components/panels/DynamicsPanel";
 import { useTrajectory } from "@/hooks/useTrajectory";
 import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
@@ -146,12 +148,19 @@ export default function Home() {
     checkCollision,
   ]);
 
-  // ── 10. Refs ───────────────────────────────────────────────────────────────
+  // ── 10. Dynamics ──────────────────────────────────────────────────────────
+  const {
+    result: dynamicsResult,
+    getJointColor,
+    getBarColor,
+  } = useDynamics(config, angles);
+
+  // ── 11. Refs ───────────────────────────────────────────────────────────────
 
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 11. Robot switcher ─────────────────────────────────────────────────────
+  // ── 12. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -164,14 +173,14 @@ export default function Home() {
     },
   );
 
-  // ── 12. Init handler ──────────────────────────────────────────────────────
+  // ── 13. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 13. Angle change with collision check ─────────────────────────────────
+  // ── 14. Angle change with collision check ─────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -182,7 +191,7 @@ export default function Home() {
     [updateAngle, anglesRef, checkCollision],
   );
 
-  // ── 14. Derived values ────────────────────────────────────────────────────
+  // ── 15. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -217,7 +226,7 @@ export default function Home() {
   };
   const cc = collisionColors[collisionState.result.severity];
 
-  // ── 15. Render ────────────────────────────────────────────────────────────
+  // ── 16. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -333,6 +342,14 @@ export default function Home() {
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
       />
+      {/* Dynamics panel — draggable */}
+      <DynamicsPanel
+        result={dynamicsResult}
+        jointNames={config.joints.map((j) => j.name)}
+        getJointColor={getJointColor}
+        getBarColor={getBarColor}
+      />
+
       {/* Singularity panel — draggable */}
       <SingularityPanel
         result={singularityResult}
