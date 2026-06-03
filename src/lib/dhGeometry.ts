@@ -13,6 +13,7 @@ export interface DHRobotArm {
   gripper: GripperGeometry;
   updatePose: (anglesDeg: number[]) => void;
   setCollisionState: (severity: "none" | "warning" | "critical") => void;
+  setSingularityState: (affectedJoints: number[], severity: number) => void;
   dispose: () => void;
 }
 
@@ -210,6 +211,26 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     });
   };
 
+  // ── Singularity visual feedback ───────────────────────────────────────────
+
+  const setSingularityState = (affectedJoints: number[], severity: number) => {
+    jointMeshes.forEach((mesh, i) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (affectedJoints.includes(i) && severity > 0) {
+        // Pulse between amber and red based on severity
+        const color = severity > 0.75 ? "#EF4444" : "#FBBF24";
+        mat.color.set(color);
+        mat.emissive.set(color);
+        mat.emissiveIntensity = 0.3 + severity * 0.5;
+      } else {
+        // Restore normal color
+        mat.color.set(config.color);
+        mat.emissive.set(config.color);
+        mat.emissiveIntensity = 0.25;
+      }
+    });
+  };
+
   // ── dispose ───────────────────────────────────────────────────────────────
 
   const dispose = () => {
@@ -235,6 +256,7 @@ export function buildDHRobotArm(config: RobotConfig): DHRobotArm {
     gripper,
     updatePose,
     setCollisionState,
+    setSingularityState,
     dispose,
   };
 }

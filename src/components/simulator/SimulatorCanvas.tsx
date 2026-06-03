@@ -19,6 +19,8 @@ interface SimulatorCanvasProps {
   showWorkspace?: boolean;
   collisionSeverity?: "none" | "warning" | "critical";
   config: RobotConfig;
+  singularityAffectedJoints?: number[];
+  singularitySeverity?: number;
 }
 
 export default function SimulatorCanvas({
@@ -29,6 +31,8 @@ export default function SimulatorCanvas({
   ikStatus = "idle",
   showWorkspace = false,
   collisionSeverity = "none",
+  singularityAffectedJoints = [],
+  singularitySeverity = 0,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -181,6 +185,17 @@ export default function SimulatorCanvas({
     if (!armDHRef.current) return;
     armDHRef.current.setCollisionState(collisionSeverity);
   }, [collisionSeverity]);
+
+  // Apply singularity visual state to arm
+  useEffect(() => {
+    if (!armDHRef.current) return;
+    // Only apply singularity highlight when no collision active
+    if (collisionSeverity !== "none") return;
+    armDHRef.current.setSingularityState(
+      singularityAffectedJoints,
+      singularitySeverity,
+    );
+  }, [singularityAffectedJoints, singularitySeverity, collisionSeverity]);
 
   return (
     <div

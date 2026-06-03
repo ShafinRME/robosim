@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 import { useState, useCallback, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -13,6 +12,10 @@ import { useIKSolver } from "@/hooks/useIKSolver";
 import { useWaypoints } from "@/hooks/useWaypoints";
 import { useGripper } from "@/hooks/useGripper";
 import { useCollision } from "@/hooks/useCollision";
+import { useSingularity } from "@/hooks/useSingularity";
+import SingularityPanel from "@/components/panels/SingularityPanel";
+import { useTrajectory } from "@/hooks/useTrajectory";
+import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
 import { RobotConfig } from "@/types/robot";
 import { UR5 } from "@/config/robots";
@@ -86,52 +89,89 @@ export default function Home() {
   });
 
   // ── 6. Waypoints ──────────────────────────────────────────────────────────
+  const { waypointState, addWaypoint, removeWaypoint, clearWaypoints } =
+    useWaypoints(config, angles, (newAngles) => {
+      newAngles.forEach((angle, i) => updateAngle(i, angle));
+    });
+
+  // ── 7. Trajectory ─────────────────────────────────────────────────────────
   const {
-    waypointState,
-    addWaypoint,
-    removeWaypoint,
-    clearWaypoints,
+    trajectoryState,
+    setTrajectoryType,
+    setSpeedMultiplier,
+    setSegmentDuration,
     runTrajectory,
-    stopTrajectory,
-  } = useWaypoints(config, angles, (newAngles) => {
+    stopTrajectory: stopTraj,
+  } = useTrajectory(config, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  // ── 7. Collision detection ────────────────────────────────────────────────
+  // ── 8. Collision detection ────────────────────────────────────────────────
   const { collisionState, checkCollision } = useCollision(
     config,
     config.id === "scara"
       ? { minLinkDistance: 0.12, groundY: -0.5 }
       : config.id === "planar3dof"
-        ? { groundY: -0.5 }
+        ? { groundY: -0.5, minLinkDistance: 0.4 }
         : {},
   );
 
-  // ── 8. Refs ───────────────────────────────────────────────────────────────
+  // ── 9. Singularity detection ──────────────────────────────────────────────
+  const {
+    result: singularityResult,
+    isAvoiding,
+    toggleAvoidance,
+    applyNudge,
+    getStatusColor,
+    getStatusLabel,
+    getTypeLabel,
+  } = useSingularity(config, angles);
+
+  // ── Auto-avoidance effect ─────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isAvoiding || !singularityResult.isWarning) return;
+    const interval = setInterval(() => {
+      const newAngles = applyNudge();
+      if (newAngles) {
+        newAngles.forEach((angle, i) => updateAngle(i, angle));
+        checkCollision(newAngles);
+      }
+    }, 150);
+    return () => clearInterval(interval);
+  }, [
+    isAvoiding,
+    singularityResult.isWarning,
+    applyNudge,
+    updateAngle,
+    checkCollision,
+  ]);
+
+  // ── 10. Refs ───────────────────────────────────────────────────────────────
 
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 9. Robot switcher ─────────────────────────────────────────────────────
+  // ── 11. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
       resetAngles();
       resetIK();
       clearWaypoints();
+      stopTraj();
       setShowWorkspace(false);
       setSceneKey((k) => k + 1);
     },
   );
 
-  // ── 10. Init handler ──────────────────────────────────────────────────────
+  // ── 12. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 11. Angle change with collision check ─────────────────────────────────
+  // ── 13. Angle change with collision check ─────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -142,7 +182,7 @@ export default function Home() {
     [updateAngle, anglesRef, checkCollision],
   );
 
-  // ── 12. Derived values ────────────────────────────────────────────────────
+  // ── 14. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -177,7 +217,7 @@ export default function Home() {
   };
   const cc = collisionColors[collisionState.result.severity];
 
-  // ── 13. Render ────────────────────────────────────────────────────────────
+  // ── 15. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -250,6 +290,8 @@ export default function Home() {
         config={config}
         showWorkspace={showWorkspace}
         collisionSeverity={collisionState.result.severity}
+        singularityAffectedJoints={singularityResult.affectedJoints}
+        singularitySeverity={singularityResult.severity}
       />
 
       {/* Joint controls */}
@@ -266,12 +308,16 @@ export default function Home() {
       {/* Waypoint panel */}
       <WaypointPanel
         waypointState={waypointState}
+        trajectoryState={trajectoryState}
         currentTarget={ikTarget}
         onAdd={addWaypoint}
         onRemove={removeWaypoint}
         onClear={clearWaypoints}
-        onRun={runTrajectory}
-        onStop={stopTrajectory}
+        onRun={() => runTrajectory(waypointState.waypoints)}
+        onStop={stopTraj}
+        onTypeChange={(type: TrajectoryType) => setTrajectoryType(type)}
+        onSpeedChange={setSpeedMultiplier}
+        onDurationChange={setSegmentDuration}
       />
 
       {/* IK panel */}
@@ -286,6 +332,22 @@ export default function Home() {
         onRotationChange={setTargetRotation}
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
+      />
+      {/* Singularity panel — draggable */}
+      <SingularityPanel
+        result={singularityResult}
+        isAvoiding={isAvoiding}
+        onToggleAvoidance={toggleAvoidance}
+        onApplyNudge={() => {
+          const newAngles = applyNudge();
+          if (newAngles) {
+            newAngles.forEach((angle, i) => updateAngle(i, angle));
+            checkCollision(newAngles);
+          }
+        }}
+        getStatusColor={getStatusColor}
+        getStatusLabel={getStatusLabel}
+        getTypeLabel={getTypeLabel}
       />
 
       {/* Gripper panel — draggable */}
