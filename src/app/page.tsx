@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
@@ -18,6 +18,8 @@ import { useDynamics } from "@/hooks/useDynamics";
 import DynamicsPanel from "@/components/panels/DynamicsPanel";
 import { useGraphData } from "@/hooks/useGraphData";
 import DynamicsGraph from "@/components/panels/DynamicsGraph";
+import { useDHEditor } from "@/hooks/useDHEditor";
+import DHEditorPanel from "@/components/panels/DHEditorPanel";
 import { useTrajectory } from "@/hooks/useTrajectory";
 import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
@@ -66,7 +68,16 @@ export default function Home() {
   // ── 2. Config (derived — must be early so hooks below can use it) ─────────
   const config = activeConfig ?? UR5;
 
-  // ── 3. Robot arm ──────────────────────────────────────────────────────────
+  // ── 3. DH Editor (must be before all hooks that use editableConfig) ────────
+  const {
+    editableConfig,
+    updateDHParam,
+    resetToFactory,
+    exportAsJSON,
+    hasEdits,
+  } = useDHEditor(config);
+
+  // ── 4. Robot arm ──────────────────────────────────────────────────────────
   const {
     angles,
     anglesRef,
@@ -74,13 +85,13 @@ export default function Home() {
     initArm,
     updateAngle,
     resetAngles,
-  } = useRobotArm(config);
+  } = useRobotArm(editableConfig);
 
-  // ── 4. Gripper ────────────────────────────────────────────────────────────
+  // ── 5. Gripper ────────────────────────────────────────────────────────────
   const { gripperState, registerGripper, setOpenAmount, open, close, toggle } =
     useGripper();
 
-  // ── 5. IK solver ──────────────────────────────────────────────────────────
+  // ── 6. IK solver ──────────────────────────────────────────────────────────
   const {
     ikState,
     setTargetPosition,
@@ -88,17 +99,17 @@ export default function Home() {
     solveIKTarget,
     stopIK,
     resetIK,
-  } = useIKSolver(config, angles, (newAngles) => {
+  } = useIKSolver(editableConfig, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  // ── 6. Waypoints ──────────────────────────────────────────────────────────
+  // ── 7. Waypoints ──────────────────────────────────────────────────────────
   const { waypointState, addWaypoint, removeWaypoint, clearWaypoints } =
-    useWaypoints(config, angles, (newAngles) => {
+    useWaypoints(editableConfig, angles, (newAngles) => {
       newAngles.forEach((angle, i) => updateAngle(i, angle));
     });
 
-  // ── 7. Trajectory ─────────────────────────────────────────────────────────
+  // ── 8. Trajectory ─────────────────────────────────────────────────────────
   const {
     trajectoryState,
     setTrajectoryType,
@@ -106,13 +117,13 @@ export default function Home() {
     setSegmentDuration,
     runTrajectory,
     stopTrajectory: stopTraj,
-  } = useTrajectory(config, angles, (newAngles) => {
+  } = useTrajectory(editableConfig, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
 
-  // ── 8. Collision detection ────────────────────────────────────────────────
+  // ── 9. Collision detection ────────────────────────────────────────────────
   const { collisionState, checkCollision } = useCollision(
-    config,
+    editableConfig,
     config.id === "scara"
       ? { minLinkDistance: 0.12, groundY: -0.5 }
       : config.id === "planar3dof"
@@ -120,7 +131,7 @@ export default function Home() {
         : {},
   );
 
-  // ── 9. Singularity detection ──────────────────────────────────────────────
+  // ── 10. Singularity detection ──────────────────────────────────────────────
   const {
     result: singularityResult,
     isAvoiding,
@@ -129,7 +140,7 @@ export default function Home() {
     getStatusColor,
     getStatusLabel,
     getTypeLabel,
-  } = useSingularity(config, angles);
+  } = useSingularity(editableConfig, angles);
 
   // ── Auto-avoidance effect ─────────────────────────────────────────────────
   useEffect(() => {
@@ -150,14 +161,14 @@ export default function Home() {
     checkCollision,
   ]);
 
-  // ── 10. Dynamics ──────────────────────────────────────────────────────────
+  // ── 11. Dynamics ──────────────────────────────────────────────────────────
   const {
     result: dynamicsResult,
     getJointColor,
     getBarColor,
-  } = useDynamics(config, angles);
+  } = useDynamics(editableConfig, angles);
 
-  // ── 11. Graph data ────────────────────────────────────────────────────────
+  // ── 12. Graph data ────────────────────────────────────────────────────────
   const {
     frameCount,
     isPaused,
@@ -165,14 +176,14 @@ export default function Home() {
     clearBuffers,
     readMetric,
     getRange,
-  } = useGraphData(config, dynamicsResult);
+  } = useGraphData(editableConfig, dynamicsResult);
 
-  // ── 12. Refs ───────────────────────────────────────────────────────────────
+  // ── 13. Refs ───────────────────────────────────────────────────────────────
 
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 13. Robot switcher ─────────────────────────────────────────────────────
+  // ── 14. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -185,14 +196,14 @@ export default function Home() {
     },
   );
 
-  // ── 14. Init handler ──────────────────────────────────────────────────────
+  // ── 15. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 15. Angle change with collision check ─────────────────────────────────
+  // ── 16. Angle change with collision check ─────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -203,7 +214,7 @@ export default function Home() {
     [updateAngle, anglesRef, checkCollision],
   );
 
-  // ── 16. Derived values ────────────────────────────────────────────────────
+  // ── 17. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -238,7 +249,7 @@ export default function Home() {
   };
   const cc = collisionColors[collisionState.result.severity];
 
-  // ── 17. Render ────────────────────────────────────────────────────────────
+  // ── 18. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -308,7 +319,7 @@ export default function Home() {
         anglesRef={anglesRef}
         ikTarget={ikTarget}
         ikStatus={ikStatus}
-        config={config}
+        config={editableConfig}
         showWorkspace={showWorkspace}
         collisionSeverity={collisionState.result.severity}
         singularityAffectedJoints={singularityResult.affectedJoints}
@@ -317,7 +328,7 @@ export default function Home() {
 
       {/* Joint controls */}
       <JointControlPanel
-        config={config}
+        config={editableConfig}
         angles={angles}
         onAngleChange={handleAngleChange}
         onReset={resetAngles}
@@ -343,7 +354,7 @@ export default function Home() {
 
       {/* IK panel */}
       <IKPanel
-        config={config}
+        config={editableConfig}
         currentAngles={angles}
         ikState={ikState}
         onSolve={solveIKTarget}
@@ -354,9 +365,18 @@ export default function Home() {
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
       />
+      {/* DH Editor panel — draggable */}
+      <DHEditorPanel
+        config={editableConfig}
+        hasEdits={hasEdits}
+        onUpdate={updateDHParam}
+        onReset={resetToFactory}
+        onExport={exportAsJSON}
+      />
+
       {/* Dynamics graph — draggable */}
       <DynamicsGraph
-        config={config}
+        config={editableConfig}
         frameCount={frameCount}
         isPaused={isPaused}
         onTogglePause={togglePause}
@@ -368,7 +388,7 @@ export default function Home() {
       {/* Dynamics panel — draggable */}
       <DynamicsPanel
         result={dynamicsResult}
-        jointNames={config.joints.map((j) => j.name)}
+        jointNames={editableConfig.joints.map((j) => j.name)}
         getJointColor={getJointColor}
         getBarColor={getBarColor}
       />
