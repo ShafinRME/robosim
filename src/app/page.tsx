@@ -20,6 +20,8 @@ import { useGraphData } from "@/hooks/useGraphData";
 import DynamicsGraph from "@/components/panels/DynamicsGraph";
 import { useDHEditor } from "@/hooks/useDHEditor";
 import DHEditorPanel from "@/components/panels/DHEditorPanel";
+import { usePerformance } from "@/hooks/usePerformance";
+import PerformancePanel from "@/components/panels/PerformancePanel";
 import { useTrajectory } from "@/hooks/useTrajectory";
 import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
@@ -142,7 +144,7 @@ export default function Home() {
     getTypeLabel,
   } = useSingularity(editableConfig, angles);
 
-  // ── Auto-avoidance effect ─────────────────────────────────────────────────
+  // ── 11. Auto-avoidance effect ─────────────────────────────────────────────────
   useEffect(() => {
     if (!isAvoiding || !singularityResult.isWarning) return;
     const interval = setInterval(() => {
@@ -161,14 +163,33 @@ export default function Home() {
     checkCollision,
   ]);
 
-  // ── 11. Dynamics ──────────────────────────────────────────────────────────
+  // ── 12. Dynamics ──────────────────────────────────────────────────────────
   const {
     result: dynamicsResult,
     getJointColor,
     getBarColor,
   } = useDynamics(editableConfig, angles);
 
-  // ── 12. Graph data ────────────────────────────────────────────────────────
+  // ── 13. Performance monitoring ────────────────────────────────────────────
+  const {
+    result: performanceResult,
+    recordCycle,
+    resetAll: resetPerformance,
+  } = usePerformance(editableConfig, angles, dynamicsResult);
+
+  // ── 14.Cycle recording — fires when trajectory completes a waypoint ──────────
+  useEffect(() => {
+    if (trajectoryState.isRunning) return;
+    if (trajectoryState.currentWaypointIndex > 0) {
+      recordCycle();
+    }
+  }, [
+    trajectoryState.currentWaypointIndex,
+    trajectoryState.isRunning,
+    recordCycle,
+  ]);
+
+  // ── 15. Graph data ────────────────────────────────────────────────────────
   const {
     frameCount,
     isPaused,
@@ -178,12 +199,12 @@ export default function Home() {
     getRange,
   } = useGraphData(editableConfig, dynamicsResult);
 
-  // ── 13. Refs ───────────────────────────────────────────────────────────────
+  // ── 16. Refs ───────────────────────────────────────────────────────────────
 
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 14. Robot switcher ─────────────────────────────────────────────────────
+  // ── 17. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -196,14 +217,14 @@ export default function Home() {
     },
   );
 
-  // ── 15. Init handler ──────────────────────────────────────────────────────
+  // ── 18. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 16. Angle change with collision check ─────────────────────────────────
+  // ── 19. Angle change with collision check ─────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -214,7 +235,7 @@ export default function Home() {
     [updateAngle, anglesRef, checkCollision],
   );
 
-  // ── 17. Derived values ────────────────────────────────────────────────────
+  // ── 20. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -249,7 +270,7 @@ export default function Home() {
   };
   const cc = collisionColors[collisionState.result.severity];
 
-  // ── 18. Render ────────────────────────────────────────────────────────────
+  // ── 21. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -365,6 +386,13 @@ export default function Home() {
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
       />
+      {/* Performance panel — draggable */}
+      <PerformancePanel
+        result={performanceResult}
+        jointNames={editableConfig.joints.map((j) => j.name)}
+        onReset={resetPerformance}
+      />
+
       {/* DH Editor panel — draggable */}
       <DHEditorPanel
         config={editableConfig}
