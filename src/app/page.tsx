@@ -22,6 +22,8 @@ import { useDHEditor } from "@/hooks/useDHEditor";
 import DHEditorPanel from "@/components/panels/DHEditorPanel";
 import { usePerformance } from "@/hooks/usePerformance";
 import PerformancePanel from "@/components/panels/PerformancePanel";
+import { useDataExport } from "@/hooks/useDataExport";
+import DataExportPanel from "@/components/panels/DataExportPanel";
 import { useTrajectory } from "@/hooks/useTrajectory";
 import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
@@ -189,7 +191,19 @@ export default function Home() {
     recordCycle,
   ]);
 
-  // ── 15. Graph data ────────────────────────────────────────────────────────
+  // ── 15. Data export ──────────────────────────────────────────────────────
+  const {
+    isRecording,
+    sampleCount,
+    maxSamples,
+    toggleRecording,
+    exportAngles,
+    exportPoses,
+    exportDynamics,
+    clearSession,
+  } = useDataExport(editableConfig, angles, endEffectorPose, dynamicsResult);
+
+  // ── 16. Graph data ────────────────────────────────────────────────────────
   const {
     frameCount,
     isPaused,
@@ -199,12 +213,12 @@ export default function Home() {
     getRange,
   } = useGraphData(editableConfig, dynamicsResult);
 
-  // ── 16. Refs ───────────────────────────────────────────────────────────────
+  // ── 17. Refs ───────────────────────────────────────────────────────────────
 
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 17. Robot switcher ─────────────────────────────────────────────────────
+  // ── 18. Robot switcher ─────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -217,14 +231,14 @@ export default function Home() {
     },
   );
 
-  // ── 18. Init handler ──────────────────────────────────────────────────────
+  // ── 19. Init handler ──────────────────────────────────────────────────────
   const handleInit = useCallback((): DHRobotArm => {
     const arm = initArm();
     registerGripper(arm.gripper);
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 19. Angle change with collision check ─────────────────────────────────
+  // ── 20. Angle change with collision check ─────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -235,7 +249,7 @@ export default function Home() {
     [updateAngle, anglesRef, checkCollision],
   );
 
-  // ── 20. Derived values ────────────────────────────────────────────────────
+  // ── 21. Derived values ────────────────────────────────────────────────────
   const ikStatus: "idle" | "solved" | "failed" = ikState.isSolved
     ? "solved"
     : ikState.hasFailed
@@ -270,7 +284,7 @@ export default function Home() {
   };
   const cc = collisionColors[collisionState.result.severity];
 
-  // ── 21. Render ────────────────────────────────────────────────────────────
+  // ── 22. Render ────────────────────────────────────────────────────────────
   return (
     <main
       style={{
@@ -386,6 +400,18 @@ export default function Home() {
         showWorkspace={showWorkspace}
         onToggleWorkspace={() => setShowWorkspace((v) => !v)}
       />
+      {/* Data export panel — draggable */}
+      <DataExportPanel
+        isRecording={isRecording}
+        sampleCount={sampleCount}
+        maxSamples={maxSamples}
+        onToggleRecording={toggleRecording}
+        onExportAngles={exportAngles}
+        onExportPoses={exportPoses}
+        onExportDynamics={exportDynamics}
+        onClear={clearSession}
+      />
+
       {/* Performance panel — draggable */}
       <PerformancePanel
         result={performanceResult}
