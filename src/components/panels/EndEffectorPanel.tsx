@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { EndEffectorPose } from "@/types/robot";
-import { useDraggable } from "@/hooks/useDraggable";
 
 interface EndEffectorPanelProps {
   pose: EndEffectorPose;
@@ -71,35 +70,25 @@ function ValueRow({
 
 export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({ x: 24, y: 400 });
 
   return (
     <div
       style={{
-        position: "fixed",
-        left: pos.x,
-        top: pos.y,
-        width: "240px",
-        background: "rgba(10,10,10,0.85)",
-        backdropFilter: "blur(16px)",
-        border: "1px solid rgba(29,158,117,0.3)",
-        borderRadius: "16px",
+        width: "100%",
+        background: "transparent",
         overflow: "hidden",
-        zIndex: 20,
         userSelect: "none",
       }}
     >
-      {/* ── Drag handle / Header ── */}
+      {/* Header */}
       <div
-        onMouseDown={onMouseDown}
         style={{
-          padding: "12px 16px",
+          padding: "4px 0 12px",
           borderBottom: collapsed ? "none" : "1px solid rgba(29,158,117,0.15)",
           display: "flex",
           alignItems: "center",
           gap: "8px",
-          cursor: "grab",
-          background: "rgba(29,158,117,0.05)",
+          background: "transparent",
         }}
       >
         <div
@@ -133,9 +122,7 @@ export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
         >
           Live FK
         </span>
-        {/* Collapse toggle */}
         <button
-          onMouseDown={(e) => e.stopPropagation()}
           onClick={() => setCollapsed((v) => !v)}
           style={{
             background: "rgba(255,255,255,0.06)",
@@ -156,10 +143,10 @@ export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
         </button>
       </div>
 
-      {/* ── Body ── */}
+      {/* Body */}
       {!collapsed && (
         <>
-          <div style={{ padding: "12px 16px 8px" }}>
+          <div style={{ padding: "12px 0 8px" }}>
             <div
               style={{
                 fontSize: "10px",
@@ -192,13 +179,9 @@ export default function EndEffectorPanel({ pose }: EndEffectorPanelProps) {
             />
           </div>
           <div
-            style={{
-              height: "1px",
-              background: "rgba(255,255,255,0.05)",
-              margin: "0 16px",
-            }}
+            style={{ height: "1px", background: "rgba(255,255,255,0.05)" }}
           />
-          <div style={{ padding: "8px 16px 14px" }}>
+          <div style={{ padding: "8px 0 14px" }}>
             <div
               style={{
                 fontSize: "10px",

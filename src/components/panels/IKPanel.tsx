@@ -288,18 +288,7 @@ export default function IKPanel({
 
       <div
         style={{
-          position: "absolute",
-          bottom: "20px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "min(520px, calc(100vw - 48px))",
-          background: "rgba(10,10,10,0.82)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(127,119,221,0.25)",
-          borderRadius: "16px",
-          padding: isCollapsed ? "14px 20px" : "20px",
-          zIndex: 30,
+          width: "100%",
           animation: "ikGlow 3s ease-in-out infinite",
           transition: "all 0.3s ease",
         }}
@@ -398,7 +387,7 @@ export default function IKPanel({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: "1fr",
                 gap: "14px",
                 marginBottom: "14px",
               }}

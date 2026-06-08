@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useDraggable } from "@/hooks/useDraggable";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -30,10 +29,6 @@ export default function DataExportPanel({
   onClear,
 }: DataExportPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({
-    x: typeof window !== "undefined" ? window.innerWidth - 340 : 100,
-    y: 120,
-  });
 
   // Recording duration timer
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -68,29 +63,17 @@ export default function DataExportPanel({
 
       <div
         style={{
-          position: "fixed",
-          left: pos.x,
-          top: pos.y,
-          zIndex: 50,
-          width: 280,
-          background: "rgba(10,10,10,0.82)",
-          backdropFilter: "blur(20px)",
-          border: `1px solid ${isRecording ? "rgba(239,68,68,0.4)" : "rgba(127,119,221,0.2)"}`,
-          borderRadius: 16,
-          padding: "14px 16px",
+          width: "100%",
           userSelect: "none",
-          transition: "border-color 0.3s ease",
         }}
       >
         {/* Header */}
         <div
-          onMouseDown={onMouseDown}
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             marginBottom: collapsed ? 0 : 14,
-            cursor: "grab",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

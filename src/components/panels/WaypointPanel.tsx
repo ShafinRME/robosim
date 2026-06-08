@@ -89,7 +89,7 @@ function getProfilePoints(type: TrajectoryType): { x: number; y: number }[] {
 }
 
 function VelocityGraph({ type }: { type: TrajectoryType }) {
-  const W = 460,
+  const W = 380,
     H = 60;
   const pad = 6;
   const points = getProfilePoints(type);
@@ -200,18 +200,7 @@ export default function WaypointPanel({
 
       <div
         style={{
-          position: "absolute",
-          top: "120px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "min(520px, calc(100vw - 48px))",
-          background: "rgba(10,10,10,0.82)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(29,158,117,0.25)",
-          borderRadius: "16px",
-          padding: isCollapsed ? "14px 20px" : "18px 20px",
-          zIndex: 25,
+          width: "100%",
           animation: "wpGlow 3s ease-in-out infinite",
           transition: "all 0.3s ease",
         }}

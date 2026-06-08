@@ -7,24 +7,27 @@ import IKPanel from "@/components/panels/IKPanel";
 import WaypointPanel from "@/components/panels/WaypointPanel";
 import GripperPanel from "@/components/panels/GripperPanel";
 import RobotSelectorPanel from "@/components/panels/RobotSelectorPanel";
+import SingularityPanel from "@/components/panels/SingularityPanel";
+import DynamicsPanel from "@/components/panels/DynamicsPanel";
+import DynamicsGraph from "@/components/panels/DynamicsGraph";
+import DHEditorPanel from "@/components/panels/DHEditorPanel";
+import PerformancePanel from "@/components/panels/PerformancePanel";
+import DataExportPanel from "@/components/panels/DataExportPanel";
+import SidebarStrip from "@/components/sidebar/SidebarStrip";
+import SidebarPanel from "@/components/sidebar/SidebarPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
 import { useIKSolver } from "@/hooks/useIKSolver";
 import { useWaypoints } from "@/hooks/useWaypoints";
 import { useGripper } from "@/hooks/useGripper";
 import { useCollision } from "@/hooks/useCollision";
 import { useSingularity } from "@/hooks/useSingularity";
-import SingularityPanel from "@/components/panels/SingularityPanel";
 import { useDynamics } from "@/hooks/useDynamics";
-import DynamicsPanel from "@/components/panels/DynamicsPanel";
 import { useGraphData } from "@/hooks/useGraphData";
-import DynamicsGraph from "@/components/panels/DynamicsGraph";
 import { useDHEditor } from "@/hooks/useDHEditor";
-import DHEditorPanel from "@/components/panels/DHEditorPanel";
 import { usePerformance } from "@/hooks/usePerformance";
-import PerformancePanel from "@/components/panels/PerformancePanel";
 import { useDataExport } from "@/hooks/useDataExport";
-import DataExportPanel from "@/components/panels/DataExportPanel";
 import { useTrajectory } from "@/hooks/useTrajectory";
+import { usePanelManager } from "@/hooks/usePanelManager";
 import { TrajectoryType } from "@/lib/trajectoryPlanner";
 import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
 import { RobotConfig } from "@/types/robot";
@@ -66,13 +69,24 @@ const SimulatorCanvas = dynamic(
 );
 
 export default function Home() {
-  // ── 1. Active robot config ────────────────────────────────────────────────
-  const [activeConfig, setActiveConfig] = useState<RobotConfig | null>(null);
+  // ── 1. Panel Manager ──────────────────────────────────────────────────────
+  const {
+    panelOrder,
+    openPanels,
+    activePanel,
+    togglePanel,
+    closePanel,
+    closeAll,
+    reorderPanels,
+    resetOrder,
+    isPanelOpen,
+  } = usePanelManager();
 
-  // ── 2. Config (derived — must be early so hooks below can use it) ─────────
+  // ── 2. Active robot config ────────────────────────────────────────────────
+  const [activeConfig, setActiveConfig] = useState<RobotConfig | null>(null);
   const config = activeConfig ?? UR5;
 
-  // ── 3. DH Editor (must be before all hooks that use editableConfig) ────────
+  // ── 3. DH Editor ──────────────────────────────────────────────────────────
   const {
     editableConfig,
     updateDHParam,
@@ -135,7 +149,7 @@ export default function Home() {
         : {},
   );
 
-  // ── 10. Singularity detection ──────────────────────────────────────────────
+  // ── 10. Singularity detection ─────────────────────────────────────────────
   const {
     result: singularityResult,
     isAvoiding,
@@ -146,7 +160,7 @@ export default function Home() {
     getTypeLabel,
   } = useSingularity(editableConfig, angles);
 
-  // ── 11. Auto-avoidance effect ─────────────────────────────────────────────────
+  // ── 11. Auto-avoidance ────────────────────────────────────────────────────
   useEffect(() => {
     if (!isAvoiding || !singularityResult.isWarning) return;
     const interval = setInterval(() => {
@@ -172,26 +186,24 @@ export default function Home() {
     getBarColor,
   } = useDynamics(editableConfig, angles);
 
-  // ── 13. Performance monitoring ────────────────────────────────────────────
+  // ── 13. Performance ───────────────────────────────────────────────────────
   const {
     result: performanceResult,
     recordCycle,
     resetAll: resetPerformance,
   } = usePerformance(editableConfig, angles, dynamicsResult);
 
-  // ── 14.Cycle recording — fires when trajectory completes a waypoint ──────────
+  // ── 14. Cycle recording ───────────────────────────────────────────────────
   useEffect(() => {
     if (trajectoryState.isRunning) return;
-    if (trajectoryState.currentWaypointIndex > 0) {
-      recordCycle();
-    }
+    if (trajectoryState.currentWaypointIndex > 0) recordCycle();
   }, [
     trajectoryState.currentWaypointIndex,
     trajectoryState.isRunning,
     recordCycle,
   ]);
 
-  // ── 15. Data export ──────────────────────────────────────────────────────
+  // ── 15. Data export ───────────────────────────────────────────────────────
   const {
     isRecording,
     sampleCount,
@@ -213,12 +225,11 @@ export default function Home() {
     getRange,
   } = useGraphData(editableConfig, dynamicsResult);
 
-  // ── 17. Refs ───────────────────────────────────────────────────────────────
-
+  // ── 17. Refs ──────────────────────────────────────────────────────────────
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 18. Robot switcher ─────────────────────────────────────────────────────
+  // ── 18. Robot switcher ────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
@@ -238,7 +249,7 @@ export default function Home() {
     return arm;
   }, [initArm, registerGripper]);
 
-  // ── 20. Angle change with collision check ─────────────────────────────────
+  // ── 20. Angle change ──────────────────────────────────────────────────────
   const handleAngleChange = useCallback(
     (index: number, value: number) => {
       updateAngle(index, value);
@@ -361,7 +372,7 @@ export default function Home() {
         singularitySeverity={singularityResult.severity}
       />
 
-      {/* Joint controls */}
+      {/* Joint controls — pinned left */}
       <JointControlPanel
         config={editableConfig}
         angles={angles}
@@ -369,109 +380,173 @@ export default function Home() {
         onReset={resetAngles}
       />
 
-      {/* End effector — draggable */}
-      <EndEffectorPanel pose={endEffectorPose} />
-
-      {/* Waypoint panel */}
-      <WaypointPanel
-        waypointState={waypointState}
-        trajectoryState={trajectoryState}
-        currentTarget={ikTarget}
-        onAdd={addWaypoint}
-        onRemove={removeWaypoint}
-        onClear={clearWaypoints}
-        onRun={() => runTrajectory(waypointState.waypoints)}
-        onStop={stopTraj}
-        onTypeChange={(type: TrajectoryType) => setTrajectoryType(type)}
-        onSpeedChange={setSpeedMultiplier}
-        onDurationChange={setSegmentDuration}
+      {/* ── Sidebar Strip ── */}
+      <SidebarStrip
+        panelOrder={panelOrder}
+        openPanels={openPanels}
+        activePanel={activePanel}
+        onToggle={togglePanel}
+        onReorder={reorderPanels}
+        onResetOrder={resetOrder}
+        onCloseAll={closeAll}
       />
 
-      {/* IK panel */}
-      <IKPanel
-        config={editableConfig}
-        currentAngles={angles}
-        ikState={ikState}
-        onSolve={solveIKTarget}
-        onStop={stopIK}
-        onReset={resetIK}
-        onPositionChange={setTargetPosition}
-        onRotationChange={setTargetRotation}
-        showWorkspace={showWorkspace}
-        onToggleWorkspace={() => setShowWorkspace((v) => !v)}
-      />
-      {/* Data export panel — draggable */}
-      <DataExportPanel
-        isRecording={isRecording}
-        sampleCount={sampleCount}
-        maxSamples={maxSamples}
-        onToggleRecording={toggleRecording}
-        onExportAngles={exportAngles}
-        onExportPoses={exportPoses}
-        onExportDynamics={exportDynamics}
-        onClear={clearSession}
-      />
+      {/* ── Sidebar Panels ── */}
 
-      {/* Performance panel — draggable */}
-      <PerformancePanel
-        result={performanceResult}
-        jointNames={editableConfig.joints.map((j) => j.name)}
-        onReset={resetPerformance}
-      />
+      <SidebarPanel
+        panelId="ik"
+        isOpen={isPanelOpen("ik")}
+        onClose={() => closePanel("ik")}
+      >
+        <IKPanel
+          config={editableConfig}
+          currentAngles={angles}
+          ikState={ikState}
+          onSolve={solveIKTarget}
+          onStop={stopIK}
+          onReset={resetIK}
+          onPositionChange={setTargetPosition}
+          onRotationChange={setTargetRotation}
+          showWorkspace={showWorkspace}
+          onToggleWorkspace={() => setShowWorkspace((v) => !v)}
+        />
+      </SidebarPanel>
 
-      {/* DH Editor panel — draggable */}
-      <DHEditorPanel
-        config={editableConfig}
-        hasEdits={hasEdits}
-        onUpdate={updateDHParam}
-        onReset={resetToFactory}
-        onExport={exportAsJSON}
-      />
+      <SidebarPanel
+        panelId="waypoints"
+        isOpen={isPanelOpen("waypoints")}
+        onClose={() => closePanel("waypoints")}
+      >
+        <WaypointPanel
+          waypointState={waypointState}
+          trajectoryState={trajectoryState}
+          currentTarget={ikTarget}
+          onAdd={addWaypoint}
+          onRemove={removeWaypoint}
+          onClear={clearWaypoints}
+          onRun={() => runTrajectory(waypointState.waypoints)}
+          onStop={stopTraj}
+          onTypeChange={(type: TrajectoryType) => setTrajectoryType(type)}
+          onSpeedChange={setSpeedMultiplier}
+          onDurationChange={setSegmentDuration}
+        />
+      </SidebarPanel>
 
-      {/* Dynamics graph — draggable */}
-      <DynamicsGraph
-        config={editableConfig}
-        frameCount={frameCount}
-        isPaused={isPaused}
-        onTogglePause={togglePause}
-        onClear={clearBuffers}
-        readMetric={readMetric}
-        getRange={getRange}
-      />
+      <SidebarPanel
+        panelId="gripper"
+        isOpen={isPanelOpen("gripper")}
+        onClose={() => closePanel("gripper")}
+      >
+        <GripperPanel
+          gripperState={gripperState}
+          onOpen={open}
+          onClose={close}
+          onToggle={toggle}
+          onSetAmount={setOpenAmount}
+        />
+      </SidebarPanel>
 
-      {/* Dynamics panel — draggable */}
-      <DynamicsPanel
-        result={dynamicsResult}
-        jointNames={editableConfig.joints.map((j) => j.name)}
-        getJointColor={getJointColor}
-        getBarColor={getBarColor}
-      />
+      <SidebarPanel
+        panelId="singularity"
+        isOpen={isPanelOpen("singularity")}
+        onClose={() => closePanel("singularity")}
+      >
+        <SingularityPanel
+          result={singularityResult}
+          isAvoiding={isAvoiding}
+          onToggleAvoidance={toggleAvoidance}
+          onApplyNudge={() => {
+            const newAngles = applyNudge();
+            if (newAngles) {
+              newAngles.forEach((angle, i) => updateAngle(i, angle));
+              checkCollision(newAngles);
+            }
+          }}
+          getStatusColor={getStatusColor}
+          getStatusLabel={getStatusLabel}
+          getTypeLabel={getTypeLabel}
+        />
+      </SidebarPanel>
 
-      {/* Singularity panel — draggable */}
-      <SingularityPanel
-        result={singularityResult}
-        isAvoiding={isAvoiding}
-        onToggleAvoidance={toggleAvoidance}
-        onApplyNudge={() => {
-          const newAngles = applyNudge();
-          if (newAngles) {
-            newAngles.forEach((angle, i) => updateAngle(i, angle));
-            checkCollision(newAngles);
-          }
-        }}
-        getStatusColor={getStatusColor}
-        getStatusLabel={getStatusLabel}
-        getTypeLabel={getTypeLabel}
-      />
+      <SidebarPanel
+        panelId="dynamics"
+        isOpen={isPanelOpen("dynamics")}
+        onClose={() => closePanel("dynamics")}
+      >
+        <DynamicsPanel
+          result={dynamicsResult}
+          jointNames={editableConfig.joints.map((j) => j.name)}
+          getJointColor={getJointColor}
+          getBarColor={getBarColor}
+        />
+      </SidebarPanel>
 
-      {/* Gripper panel — draggable */}
-      <GripperPanel
-        gripperState={gripperState}
-        onOpen={open}
-        onClose={close}
-        onToggle={toggle}
-        onSetAmount={setOpenAmount}
-      />
+      <SidebarPanel
+        panelId="graph"
+        isOpen={isPanelOpen("graph")}
+        onClose={() => closePanel("graph")}
+      >
+        <DynamicsGraph
+          config={editableConfig}
+          frameCount={frameCount}
+          isPaused={isPaused}
+          onTogglePause={togglePause}
+          onClear={clearBuffers}
+          readMetric={readMetric}
+          getRange={getRange}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="dheditor"
+        isOpen={isPanelOpen("dheditor")}
+        onClose={() => closePanel("dheditor")}
+      >
+        <DHEditorPanel
+          config={editableConfig}
+          hasEdits={hasEdits}
+          onUpdate={updateDHParam}
+          onReset={resetToFactory}
+          onExport={exportAsJSON}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="performance"
+        isOpen={isPanelOpen("performance")}
+        onClose={() => closePanel("performance")}
+      >
+        <PerformancePanel
+          result={performanceResult}
+          jointNames={editableConfig.joints.map((j) => j.name)}
+          onReset={resetPerformance}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="export"
+        isOpen={isPanelOpen("export")}
+        onClose={() => closePanel("export")}
+      >
+        <DataExportPanel
+          isRecording={isRecording}
+          sampleCount={sampleCount}
+          maxSamples={maxSamples}
+          onToggleRecording={toggleRecording}
+          onExportAngles={exportAngles}
+          onExportPoses={exportPoses}
+          onExportDynamics={exportDynamics}
+          onClear={clearSession}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="endeffector"
+        isOpen={isPanelOpen("endeffector")}
+        onClose={() => closePanel("endeffector")}
+      >
+        <EndEffectorPanel pose={endEffectorPose} />
+      </SidebarPanel>
     </main>
   );
 }

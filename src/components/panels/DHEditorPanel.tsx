@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useDraggable } from "@/hooks/useDraggable";
 import { RobotConfig } from "@/types/robot";
 import { DHParamKey } from "@/hooks/useDHEditor";
 
@@ -125,39 +124,21 @@ export default function DHEditorPanel({
   onExport,
 }: DHEditorPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({
-    x:
-      typeof window !== "undefined"
-        ? Math.max(0, window.innerWidth / 2 - 220)
-        : 100,
-    y: 120,
-  });
 
   return (
     <div
       style={{
-        position: "fixed",
-        left: pos.x,
-        top: pos.y,
-        zIndex: 50,
-        width: 440,
-        background: "rgba(10,10,10,0.82)",
-        backdropFilter: "blur(20px)",
-        border: `1px solid ${hasEdits ? "rgba(251,191,36,0.35)" : "rgba(127,119,221,0.25)"}`,
-        borderRadius: 16,
-        padding: "14px 16px",
+        width: "100%",
         userSelect: "none",
       }}
     >
       {/* Header */}
       <div
-        onMouseDown={onMouseDown}
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: collapsed ? 0 : 12,
-          cursor: "grab",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

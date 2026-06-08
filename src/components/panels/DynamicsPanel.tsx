@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useDraggable } from "@/hooks/useDraggable";
 import { DynamicsResult } from "@/lib/dynamicsCalculator";
 
 interface DynamicsPanelProps {
@@ -18,10 +17,6 @@ export default function DynamicsPanel({
   getBarColor,
 }: DynamicsPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({
-    x: typeof window !== "undefined" ? window.innerWidth - 320 : 100,
-    y: 120,
-  });
 
   const hasViolation = result.hasVelocityViolation || result.hasTorqueViolation;
   const headerColor = hasViolation ? "#EF4444" : "#7F77DD";
@@ -29,28 +24,17 @@ export default function DynamicsPanel({
   return (
     <div
       style={{
-        position: "fixed",
-        left: pos.x,
-        top: pos.y,
-        zIndex: 50,
-        width: 300,
-        background: "rgba(10,10,10,0.82)",
-        backdropFilter: "blur(20px)",
-        border: `1px solid ${headerColor}44`,
-        borderRadius: 16,
-        padding: "14px 16px",
+        width: "100%",
         userSelect: "none",
       }}
     >
       {/* Header */}
       <div
-        onMouseDown={onMouseDown}
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: collapsed ? 0 : 12,
-          cursor: "grab",
         }}
       >
         <span

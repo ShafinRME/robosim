@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useDraggable } from "@/hooks/useDraggable";
 import { PerformanceResult } from "@/lib/performanceMonitor";
 
 // ─── Joint colors ─────────────────────────────────────────────────────────────
@@ -148,10 +147,6 @@ export default function PerformancePanel({
   onReset,
 }: PerformancePanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({
-    x: typeof window !== "undefined" ? window.innerWidth - 340 : 100,
-    y: 500,
-  });
 
   const {
     cycleTime,
@@ -165,28 +160,17 @@ export default function PerformancePanel({
   return (
     <div
       style={{
-        position: "fixed",
-        left: pos.x,
-        top: pos.y,
-        zIndex: 50,
-        width: 300,
-        background: "rgba(10,10,10,0.82)",
-        backdropFilter: "blur(20px)",
-        border: "1px solid rgba(127,119,221,0.2)",
-        borderRadius: 16,
-        padding: "14px 16px",
+        width: "100%",
         userSelect: "none",
       }}
     >
       {/* Header */}
       <div
-        onMouseDown={onMouseDown}
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: collapsed ? 0 : 4,
-          cursor: "grab",
         }}
       >
         <span

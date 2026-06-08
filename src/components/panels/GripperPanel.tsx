@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { GripperState } from "@/hooks/useGripper";
-import { useDraggable } from "@/hooks/useDraggable";
 
 interface GripperPanelProps {
   gripperState: GripperState;
@@ -19,7 +18,6 @@ export default function GripperPanel({
   onSetAmount,
 }: GripperPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { pos, onMouseDown } = useDraggable({ x: 1100, y: 400 });
   const { openAmount, isAnimating, label } = gripperState;
   const openPct = Math.round(openAmount * 100);
 
@@ -41,30 +39,17 @@ export default function GripperPanel({
 
       <div
         style={{
-          position: "fixed",
-          left: pos.x,
-          top: pos.y,
-          cursor: "default",
-          width: "220px",
-          background: "rgba(10,10,10,0.82)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(29,158,117,0.25)",
-          borderRadius: "16px",
-          padding: "16px",
-          zIndex: 25,
+          width: "100%",
           animation: "gripperGlow 3s ease-in-out infinite",
         }}
       >
         {/* ── Header ── */}
         <div
-          onMouseDown={onMouseDown}
           style={{
             display: "flex",
             alignItems: "center",
             gap: "8px",
             marginBottom: collapsed ? 0 : "14px",
-            cursor: "grab",
           }}
         >
           {/* Icon */}

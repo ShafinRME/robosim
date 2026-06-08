@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useDraggable } from "@/hooks/useDraggable";
 import { MetricType, GraphSample } from "@/lib/graphBuffer";
 import { RobotConfig } from "@/types/robot";
 
@@ -50,11 +49,6 @@ export default function DynamicsGraph({
   readMetric,
   getRange,
 }: DynamicsGraphProps) {
-  const { pos, onMouseDown } = useDraggable({
-    x: typeof window !== "undefined" ? window.innerWidth - 940 : 100,
-    y: 120,
-  });
-
   const [activeMetric, setActiveMetric] = useState<MetricType>("torque");
   const [collapsed, setCollapsed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -192,22 +186,14 @@ export default function DynamicsGraph({
   return (
     <div
       style={{
-        position: "fixed",
-        left: pos.x,
-        top: pos.y,
-        zIndex: 50,
-        width: 420,
-        background: "rgba(10,10,10,0.82)",
-        backdropFilter: "blur(20px)",
-        border: "1px solid rgba(127,119,221,0.25)",
-        borderRadius: 16,
-        padding: "14px 16px",
+        width: "100%",
+        background: "transparent",
+        padding: "0",
         userSelect: "none",
       }}
     >
       {/* Header */}
       <div
-        onMouseDown={onMouseDown}
         style={{
           display: "flex",
           justifyContent: "space-between",
