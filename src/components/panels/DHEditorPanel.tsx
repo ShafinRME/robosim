@@ -254,7 +254,7 @@ export default function DHEditorPanel({
               borderBottom: "1px solid rgba(255,255,255,0.06)",
             }}
           >
-            <div style={{ fontSize: 9, color: "#444" }}>Joint</div>
+            <div style={{ fontSize: 10, color: "#888" }}>Joint</div>
             {DH_COLS.map((col) => (
               <div
                 key={col.key}
@@ -268,15 +268,15 @@ export default function DHEditorPanel({
                         : "Joint offset: -2π to 2π rad"
                 }
                 style={{
-                  fontSize: 9,
-                  color: "#555",
+                  fontSize: 10,
+                  color: "#999",
                   textAlign: "right",
                   fontFamily: "monospace",
                   cursor: "help",
                 }}
               >
                 {col.label}
-                <span style={{ color: "#333", marginLeft: 2 }}>
+                <span style={{ color: "#666", marginLeft: 2 }}>
                   ({col.unit})
                 </span>
               </div>
@@ -338,15 +338,15 @@ export default function DHEditorPanel({
               marginTop: 8,
               paddingTop: 8,
               borderTop: "1px solid rgba(255,255,255,0.04)",
-              fontSize: 9,
-              color: "#333",
+              fontSize: 10,
+              color: "#777",
               textAlign: "center",
               lineHeight: 1.6,
             }}
           >
             Click any value to edit · Enter to confirm · Esc to cancel
             <br />
-            <span style={{ color: "#222" }}>
+            <span style={{ color: "#555" }}>
               a: [0, 5m] · d: [-5, 5m] · α,θ₀: [-2π, 2π rad]
             </span>
           </div>

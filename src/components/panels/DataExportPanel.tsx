@@ -228,8 +228,8 @@ export default function DataExportPanel({
             {/* Export Buttons */}
             <div
               style={{
-                fontSize: 9,
-                color: "#444",
+                fontSize: 10,
+                color: "#888",
                 letterSpacing: 1,
                 marginBottom: 8,
                 textTransform: "uppercase",
@@ -283,8 +283,8 @@ export default function DataExportPanel({
                   <span>{btn.label}</span>
                   <span
                     style={{
-                      fontSize: 9,
-                      color: hasData ? `${btn.color}99` : "#222",
+                      fontSize: 10,
+                      color: hasData ? `${btn.color}cc` : "#666",
                       fontWeight: 400,
                     }}
                   >
@@ -299,8 +299,8 @@ export default function DataExportPanel({
               <div
                 style={{
                   marginTop: 10,
-                  fontSize: 9,
-                  color: "#333",
+                  fontSize: 10,
+                  color: "#777",
                   textAlign: "center",
                 }}
               >

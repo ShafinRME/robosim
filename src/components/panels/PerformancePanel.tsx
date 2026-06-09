@@ -54,15 +54,15 @@ function SectionHeader({ label }: { label: string }) {
   return (
     <div
       style={{
-        fontSize: 9,
+        fontSize: 10,
         fontWeight: 700,
-        color: "#444",
+        color: "#888",
         letterSpacing: 1.5,
         textTransform: "uppercase",
         marginBottom: 8,
         marginTop: 12,
         paddingBottom: 4,
-        borderBottom: "1px solid rgba(255,255,255,0.04)",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
       }}
     >
       {label}
@@ -90,7 +90,7 @@ function StatRow({
         marginBottom: 5,
       }}
     >
-      <span style={{ fontSize: 10, color: "#555" }}>{label}</span>
+      <span style={{ fontSize: 11, color: "#888" }}>{label}</span>
       <span
         style={{
           fontSize: 10,
@@ -304,8 +304,8 @@ export default function PerformancePanel({
               <MiniBar pct={pct} color={JOINT_COLORS[i] ?? "#7F77DD"} />
               <span
                 style={{
-                  fontSize: 9,
-                  color: "#444",
+                  fontSize: 10,
+                  color: "#888",
                   fontFamily: "monospace",
                   width: 36,
                   textAlign: "right",
@@ -339,8 +339,8 @@ export default function PerformancePanel({
               </span>
               <span
                 style={{
-                  fontSize: 10,
-                  color: "#555",
+                  fontSize: 11,
+                  color: "#888",
                   fontFamily: "monospace",
                 }}
               >

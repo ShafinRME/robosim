@@ -131,6 +131,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "narrow",
     defaultOpen: false,
   },
+  {
+    id: "jacobian",
+    icon: "🔢",
+    label: "Jacobian Matrix",
+    shortcut: "J",
+    group: "info",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ import DynamicsGraph from "@/components/panels/DynamicsGraph";
 import DHEditorPanel from "@/components/panels/DHEditorPanel";
 import PerformancePanel from "@/components/panels/PerformancePanel";
 import DataExportPanel from "@/components/panels/DataExportPanel";
+import JacobianPanel from "@/components/panels/JacobianPanel";
 import SidebarStrip from "@/components/sidebar/SidebarStrip";
 import SidebarPanel from "@/components/sidebar/SidebarPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
@@ -546,6 +547,14 @@ export default function Home() {
         onClose={() => closePanel("endeffector")}
       >
         <EndEffectorPanel pose={endEffectorPose} />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="jacobian"
+        isOpen={isPanelOpen("jacobian")}
+        onClose={() => closePanel("jacobian")}
+      >
+        <JacobianPanel config={editableConfig} anglesDeg={angles} />
       </SidebarPanel>
     </main>
   );

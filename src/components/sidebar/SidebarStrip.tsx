@@ -356,85 +356,106 @@ export default function SidebarStrip({
   };
 
   return (
-    <div
-      ref={stripRef}
-      style={{
-        position: "fixed",
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: 52,
-        background: "rgba(10,10,10,0.90)",
-        backdropFilter: "blur(20px)",
-        borderLeft: "1px solid rgba(255,255,255,0.06)",
-        zIndex: 100,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        paddingTop: 60,
-        paddingBottom: 12,
-        gap: 0,
-      }}
-    >
-      {/* Close all button */}
-      {openPanels.size > 0 && (
-        <button
-          onClick={onCloseAll}
-          title="Close all panels"
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "rgba(255,255,255,0.05)",
-            color: "rgba(255,255,255,0.3)",
-            fontSize: 12,
-            cursor: "pointer",
-            marginBottom: 8,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          ✕
-        </button>
-      )}
-
-      {/* Panel icons */}
+    <>
+      <style>{`
+        .sidebar-scroll::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
+        ref={stripRef}
         style={{
-          flex: 1,
+          position: "fixed",
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 52,
+          background: "rgba(10,10,10,0.90)",
+          backdropFilter: "blur(20px)",
+          borderLeft: "1px solid rgba(255,255,255,0.06)",
+          zIndex: 100,
           display: "flex",
           flexDirection: "column",
-          width: "100%",
-          overflowY: "auto",
-          overflowX: "hidden",
-        }}
-      >
-        {renderIcons()}
-      </div>
-
-      {/* Reset order button */}
-      <button
-        onClick={onResetOrder}
-        title="Reset panel order"
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          border: "1px solid rgba(255,255,255,0.08)",
-          background: "transparent",
-          color: "rgba(255,255,255,0.2)",
-          fontSize: 12,
-          cursor: "pointer",
-          marginTop: 8,
-          display: "flex",
           alignItems: "center",
-          justifyContent: "center",
+          paddingTop: 60,
+          paddingBottom: 12,
+          gap: 0,
         }}
       >
-        ↺
-      </button>
-    </div>
+        {/* Panel icons */}
+        <div
+          className="sidebar-scroll"
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            overflowY: "auto",
+            overflowX: "hidden",
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+          }}
+        >
+          {renderIcons()}
+        </div>
+
+        {/* Bottom controls — always fixed position */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            alignItems: "center",
+            paddingTop: 8,
+            borderTop: "1px solid rgba(255,255,255,0.04)",
+          }}
+        >
+          {/* Close all — only visible when panels open */}
+          <button
+            onClick={onCloseAll}
+            title="Close all panels"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              border: "1px solid rgba(255,255,255,0.08)",
+              background:
+                openPanels.size > 0 ? "rgba(239,68,68,0.1)" : "transparent",
+              color:
+                openPanels.size > 0
+                  ? "rgba(239,68,68,0.6)"
+                  : "rgba(255,255,255,0.1)",
+              fontSize: 11,
+              cursor: openPanels.size > 0 ? "pointer" : "default",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "all 0.2s ease",
+            }}
+          >
+            ✕
+          </button>
+
+          {/* Reset order */}
+          <button
+            onClick={onResetOrder}
+            title="Reset panel order"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              border: "1px solid rgba(255,255,255,0.08)",
+              background: "transparent",
+              color: "rgba(255,255,255,0.2)",
+              fontSize: 12,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ↺
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
