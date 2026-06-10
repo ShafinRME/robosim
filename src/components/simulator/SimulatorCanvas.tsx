@@ -9,6 +9,10 @@ import {
   createWorkspaceVisualizer,
   WorkspaceVisualizer,
 } from "@/lib/workspaceVisualizer";
+import {
+  createDHFrameVisualizer,
+  DHFrameVisualizer,
+} from "@/lib/dhFrameVisualizer";
 import { RobotConfig } from "@/types/robot";
 
 interface SimulatorCanvasProps {
@@ -21,6 +25,7 @@ interface SimulatorCanvasProps {
   config: RobotConfig;
   singularityAffectedJoints?: number[];
   singularitySeverity?: number;
+  showDHFrames?: boolean;
 }
 
 export default function SimulatorCanvas({
@@ -33,6 +38,7 @@ export default function SimulatorCanvas({
   collisionSeverity = "none",
   singularityAffectedJoints = [],
   singularitySeverity = 0,
+  showDHFrames = false,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -40,6 +46,7 @@ export default function SimulatorCanvas({
   const clockRef = useRef({ getElapsed: 0, lastTime: 0 });
   const workspaceRef = useRef<WorkspaceVisualizer | null>(null);
   const armDHRef = useRef<import("@/lib/dhGeometry").DHRobotArm | null>(null);
+  const dhFramesRef = useRef<DHFrameVisualizer | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -116,6 +123,11 @@ export default function SimulatorCanvas({
     workspaceRef.current = workspace;
     scene.add(workspace.group);
 
+    // DH Frame visualizer
+    const dhFrames = createDHFrameVisualizer();
+    dhFramesRef.current = dhFrames;
+    scene.add(dhFrames.group);
+
     // Animation loop
     let animationId: number;
     const animate = () => {
@@ -125,6 +137,10 @@ export default function SimulatorCanvas({
       clockRef.current.lastTime = now;
       if (markerRef.current) {
         markerRef.current.animate(delta);
+      }
+      // Update DH frames every frame
+      if (dhFramesRef.current && anglesRef.current) {
+        dhFramesRef.current.update(config, anglesRef.current);
       }
       controls.update();
       renderer.render(scene, camera);
@@ -154,6 +170,10 @@ export default function SimulatorCanvas({
       if (workspaceRef.current) {
         workspaceRef.current.dispose();
         workspaceRef.current = null;
+      }
+      if (dhFramesRef.current) {
+        dhFramesRef.current.dispose();
+        dhFramesRef.current = null;
       }
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
@@ -185,6 +205,16 @@ export default function SimulatorCanvas({
     if (!armDHRef.current) return;
     armDHRef.current.setCollisionState(collisionSeverity);
   }, [collisionSeverity]);
+
+  // Toggle DH frames visibility
+  useEffect(() => {
+    if (!dhFramesRef.current) return;
+    if (showDHFrames) {
+      dhFramesRef.current.show();
+    } else {
+      dhFramesRef.current.hide();
+    }
+  }, [showDHFrames]);
 
   // Apply singularity visual state to arm
   useEffect(() => {

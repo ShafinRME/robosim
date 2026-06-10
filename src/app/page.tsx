@@ -228,6 +228,7 @@ export default function Home() {
 
   // ── 17. Refs ──────────────────────────────────────────────────────────────
   const [showWorkspace, setShowWorkspace] = useState(false);
+  const [showDHFrames, setShowDHFrames] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
   // ── 18. Robot switcher ────────────────────────────────────────────────────
@@ -314,6 +315,31 @@ export default function Home() {
         onSelect={selectRobot}
       />
 
+      {/* DH Frames toggle button */}
+      <button
+        onClick={() => setShowDHFrames((v) => !v)}
+        style={{
+          position: "absolute",
+          top: "84px",
+          left: "calc(50% + 180px)",
+          zIndex: 40,
+          padding: "4px 12px",
+          borderRadius: "999px",
+          background: showDHFrames
+            ? "rgba(127,119,221,0.25)"
+            : "rgba(255,255,255,0.05)",
+          border: `1px solid ${showDHFrames ? "rgba(127,119,221,0.6)" : "rgba(255,255,255,0.15)"}`,
+          color: showDHFrames ? "#7F77DD" : "rgba(255,255,255,0.4)",
+          fontSize: "10px",
+          fontWeight: 600,
+          cursor: "pointer",
+          letterSpacing: 0.5,
+          transition: "all 0.2s ease",
+        }}
+      >
+        ⊕ DH Frames
+      </button>
+
       {/* Collision status indicator */}
       <div
         style={{
@@ -371,6 +397,7 @@ export default function Home() {
         collisionSeverity={collisionState.result.severity}
         singularityAffectedJoints={singularityResult.affectedJoints}
         singularitySeverity={singularityResult.severity}
+        showDHFrames={showDHFrames}
       />
 
       {/* Joint controls — pinned left */}
