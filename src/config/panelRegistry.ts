@@ -140,6 +140,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "orientation",
+    icon: "🧭",
+    label: "Euler / Quaternion",
+    shortcut: "O",
+    group: "info",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────
