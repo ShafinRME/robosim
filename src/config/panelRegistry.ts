@@ -149,6 +149,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "workspace",
+    icon: "🗺",
+    label: "Workspace Compare",
+    shortcut: "K",
+    group: "research",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

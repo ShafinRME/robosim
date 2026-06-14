@@ -13,6 +13,8 @@ import {
   createDHFrameVisualizer,
   DHFrameVisualizer,
 } from "@/lib/dhFrameVisualizer";
+import { WorkspaceStats } from "@/lib/workspaceAnalyzer";
+import * as THREE from "three";
 import { RobotConfig } from "@/types/robot";
 
 interface SimulatorCanvasProps {
@@ -26,6 +28,8 @@ interface SimulatorCanvasProps {
   singularityAffectedJoints?: number[];
   singularitySeverity?: number;
   showDHFrames?: boolean;
+  compareWorkspaces?: Map<string, WorkspaceStats>;
+  visibleWorkspaces?: Set<string>;
 }
 
 export default function SimulatorCanvas({
@@ -39,6 +43,8 @@ export default function SimulatorCanvas({
   singularityAffectedJoints = [],
   singularitySeverity = 0,
   showDHFrames = false,
+  compareWorkspaces,
+  visibleWorkspaces,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -47,6 +53,8 @@ export default function SimulatorCanvas({
   const workspaceRef = useRef<WorkspaceVisualizer | null>(null);
   const armDHRef = useRef<import("@/lib/dhGeometry").DHRobotArm | null>(null);
   const dhFramesRef = useRef<DHFrameVisualizer | null>(null);
+  const comparePointsRef = useRef<Map<string, THREE.Points>>(new Map());
+  const sceneRef = useRef<THREE.Scene | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -61,6 +69,7 @@ export default function SimulatorCanvas({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0a0a0a");
     scene.fog = new THREE.FogExp2("#0a0a0a", 0.05);
+    sceneRef.current = scene;
 
     // Camera
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
@@ -205,6 +214,53 @@ export default function SimulatorCanvas({
     if (!armDHRef.current) return;
     armDHRef.current.setCollisionState(collisionSeverity);
   }, [collisionSeverity]);
+
+  // Update compare workspace point clouds
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    // Remove old point clouds
+    comparePointsRef.current.forEach((points) => {
+      scene.remove(points);
+      points.geometry.dispose();
+      (points.material as THREE.Material).dispose();
+    });
+    comparePointsRef.current.clear();
+
+    if (!compareWorkspaces || !visibleWorkspaces) return;
+
+    // Add new point clouds for visible workspaces
+    visibleWorkspaces.forEach((robotId) => {
+      const stats = compareWorkspaces.get(robotId);
+      if (!stats) return;
+
+      const positions = new Float32Array(stats.points.length * 3);
+      stats.points.forEach((pt, i) => {
+        positions[i * 3] = pt.x;
+        positions[i * 3 + 1] = pt.y;
+        positions[i * 3 + 2] = pt.z;
+      });
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(positions, 3),
+      );
+
+      const material = new THREE.PointsMaterial({
+        color: new THREE.Color(stats.color),
+        size: 0.04,
+        transparent: true,
+        opacity: 0.6,
+        sizeAttenuation: true,
+      });
+
+      const points = new THREE.Points(geometry, material);
+      scene.add(points);
+      comparePointsRef.current.set(robotId, points);
+    });
+  }, [compareWorkspaces, visibleWorkspaces]);
 
   // Toggle DH frames visibility
   useEffect(() => {

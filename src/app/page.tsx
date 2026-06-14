@@ -15,6 +15,9 @@ import PerformancePanel from "@/components/panels/PerformancePanel";
 import DataExportPanel from "@/components/panels/DataExportPanel";
 import JacobianPanel from "@/components/panels/JacobianPanel";
 import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
+import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
+import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
+import { ROBOTS } from "@/config/robots";
 import SidebarStrip from "@/components/sidebar/SidebarStrip";
 import SidebarPanel from "@/components/sidebar/SidebarPanel";
 import { useRobotArm } from "@/hooks/useRobotArm";
@@ -232,6 +235,62 @@ export default function Home() {
   const [showDHFrames, setShowDHFrames] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
+  // ── 17b. Workspace comparison ─────────────────────────────────────────────
+  const [workspaceStats, setWorkspaceStats] = useState<
+    Map<string, WorkspaceStats>
+  >(new Map());
+  const [visibleWorkspaces, setVisibleWorkspaces] = useState<Set<string>>(
+    new Set(),
+  );
+  const [isComputingWorkspace, setIsComputingWorkspace] = useState(false);
+
+  const allConfigs = Object.values(ROBOTS);
+
+  const handleToggleWorkspace = useCallback(
+    (robotId: string) => {
+      setVisibleWorkspaces((prev) => {
+        const next = new Set(prev);
+        if (next.has(robotId)) {
+          next.delete(robotId);
+          return next;
+        }
+        // Generate if not yet computed
+        if (!workspaceStats.has(robotId)) {
+          const cfg = allConfigs.find((c) => c.id === robotId);
+          if (cfg) {
+            setIsComputingWorkspace(true);
+            setTimeout(() => {
+              const stats = analyzeWorkspace(cfg, 3000);
+              setWorkspaceStats((prev) => new Map(prev).set(robotId, stats));
+              setIsComputingWorkspace(false);
+            }, 50);
+          }
+        }
+        next.add(robotId);
+        return next;
+      });
+    },
+    [workspaceStats, allConfigs],
+  );
+
+  const handleGenerateAll = useCallback(() => {
+    setIsComputingWorkspace(true);
+    setTimeout(() => {
+      const newStats = new Map<string, WorkspaceStats>();
+      allConfigs.forEach((cfg) => {
+        newStats.set(cfg.id, analyzeWorkspace(cfg, 3000));
+      });
+      setWorkspaceStats(newStats);
+      setVisibleWorkspaces(new Set(allConfigs.map((c) => c.id)));
+      setIsComputingWorkspace(false);
+    }, 50);
+  }, [allConfigs]);
+
+  const handleClearWorkspaces = useCallback(() => {
+    setWorkspaceStats(new Map());
+    setVisibleWorkspaces(new Set());
+  }, []);
+
   // ── 18. Robot switcher ────────────────────────────────────────────────────
   const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
     (newConfig: RobotConfig) => {
@@ -399,6 +458,8 @@ export default function Home() {
         singularityAffectedJoints={singularityResult.affectedJoints}
         singularitySeverity={singularityResult.severity}
         showDHFrames={showDHFrames}
+        compareWorkspaces={workspaceStats}
+        visibleWorkspaces={visibleWorkspaces}
       />
 
       {/* Joint controls — pinned left */}
@@ -591,6 +652,22 @@ export default function Home() {
         onClose={() => closePanel("orientation")}
       >
         <EulerQuaternionPanel config={editableConfig} anglesDeg={angles} />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="workspace"
+        isOpen={isPanelOpen("workspace")}
+        onClose={() => closePanel("workspace")}
+      >
+        <WorkspaceComparePanel
+          configs={allConfigs}
+          workspaceStats={workspaceStats}
+          visibleWorkspaces={visibleWorkspaces}
+          isComputing={isComputingWorkspace}
+          onToggleWorkspace={handleToggleWorkspace}
+          onGenerateAll={handleGenerateAll}
+          onClearAll={handleClearWorkspaces}
+        />
       </SidebarPanel>
     </main>
   );
