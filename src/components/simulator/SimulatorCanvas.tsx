@@ -14,7 +14,7 @@ import {
   DHFrameVisualizer,
 } from "@/lib/dhFrameVisualizer";
 import { WorkspaceStats } from "@/lib/workspaceAnalyzer";
-import * as THREE from "three";
+import { createGhostArmManager, GhostArmManager } from "@/lib/ghostArmRenderer";
 import { RobotConfig } from "@/types/robot";
 
 interface SimulatorCanvasProps {
@@ -30,6 +30,7 @@ interface SimulatorCanvasProps {
   showDHFrames?: boolean;
   compareWorkspaces?: Map<string, WorkspaceStats>;
   visibleWorkspaces?: Set<string>;
+  ghostSolutions?: number[][];
 }
 
 export default function SimulatorCanvas({
@@ -45,6 +46,7 @@ export default function SimulatorCanvas({
   showDHFrames = false,
   compareWorkspaces,
   visibleWorkspaces,
+  ghostSolutions = [],
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -55,6 +57,7 @@ export default function SimulatorCanvas({
   const dhFramesRef = useRef<DHFrameVisualizer | null>(null);
   const comparePointsRef = useRef<Map<string, THREE.Points>>(new Map());
   const sceneRef = useRef<THREE.Scene | null>(null);
+  const ghostManagerRef = useRef<GhostArmManager | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -137,6 +140,11 @@ export default function SimulatorCanvas({
     dhFramesRef.current = dhFrames;
     scene.add(dhFrames.group);
 
+    // Ghost arm manager
+    const ghostManager = createGhostArmManager();
+    ghostManagerRef.current = ghostManager;
+    scene.add(ghostManager.group);
+
     // Animation loop
     let animationId: number;
     const animate = () => {
@@ -183,6 +191,10 @@ export default function SimulatorCanvas({
       if (dhFramesRef.current) {
         dhFramesRef.current.dispose();
         dhFramesRef.current = null;
+      }
+      if (ghostManagerRef.current) {
+        ghostManagerRef.current.dispose();
+        ghostManagerRef.current = null;
       }
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
@@ -261,6 +273,12 @@ export default function SimulatorCanvas({
       comparePointsRef.current.set(robotId, points);
     });
   }, [compareWorkspaces, visibleWorkspaces]);
+
+  // Update ghost arm solutions
+  useEffect(() => {
+    if (!ghostManagerRef.current) return;
+    ghostManagerRef.current.updateSolutions(config, ghostSolutions);
+  }, [ghostSolutions, config]);
 
   // Toggle DH frames visibility
   useEffect(() => {

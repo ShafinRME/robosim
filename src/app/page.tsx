@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 import { useState, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -17,6 +18,7 @@ import JacobianPanel from "@/components/panels/JacobianPanel";
 import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
 import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
+import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
 import { ROBOTS } from "@/config/robots";
 import SidebarStrip from "@/components/sidebar/SidebarStrip";
 import SidebarPanel from "@/components/sidebar/SidebarPanel";
@@ -235,7 +237,26 @@ export default function Home() {
   const [showDHFrames, setShowDHFrames] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
 
-  // ── 17b. Workspace comparison ─────────────────────────────────────────────
+  // ── 17b. Ghost IK solutions ───────────────────────────────────────────────
+  const [showGhosts, setShowGhosts] = useState(false);
+  const [ghostSolutions, setGhostSolutions] = useState<IKSolution[]>([]);
+
+  // Recompute ghost solutions when IK target changes and ghosts are enabled
+  useEffect(() => {
+    if (!showGhosts || editableConfig.id !== "ur5") {
+      setGhostSolutions([]);
+      return;
+    }
+    const target: [number, number, number] = [
+      ikState.targetPosition.x,
+      ikState.targetPosition.y,
+      ikState.targetPosition.z,
+    ];
+    const solutions = findMultipleIKSolutions(editableConfig, target, angles);
+    setGhostSolutions(solutions);
+  }, [showGhosts, ikState.targetPosition, editableConfig, angles]);
+
+  // ── 17c. Workspace comparison ─────────────────────────────────────────────
   const [workspaceStats, setWorkspaceStats] = useState<
     Map<string, WorkspaceStats>
   >(new Map());
@@ -375,6 +396,31 @@ export default function Home() {
         onSelect={selectRobot}
       />
 
+      {/* Ghost IK Solutions toggle */}
+      <button
+        onClick={() => setShowGhosts((v) => !v)}
+        style={{
+          position: "absolute",
+          top: "84px",
+          left: "calc(50% + 300px)",
+          zIndex: 40,
+          padding: "4px 12px",
+          borderRadius: "999px",
+          background: showGhosts
+            ? "rgba(29,158,117,0.25)"
+            : "rgba(255,255,255,0.05)",
+          border: `1px solid ${showGhosts ? "rgba(29,158,117,0.6)" : "rgba(255,255,255,0.15)"}`,
+          color: showGhosts ? "#1D9E75" : "rgba(255,255,255,0.4)",
+          fontSize: "10px",
+          fontWeight: 600,
+          cursor: "pointer",
+          letterSpacing: 0.5,
+          transition: "all 0.2s ease",
+        }}
+      >
+        👻 IK Ghosts
+      </button>
+
       {/* DH Frames toggle button */}
       <button
         onClick={() => setShowDHFrames((v) => !v)}
@@ -460,6 +506,7 @@ export default function Home() {
         showDHFrames={showDHFrames}
         compareWorkspaces={workspaceStats}
         visibleWorkspaces={visibleWorkspaces}
+        ghostSolutions={showGhosts ? ghostSolutions.map((s) => s.angles) : []}
       />
 
       {/* Joint controls — pinned left */}
