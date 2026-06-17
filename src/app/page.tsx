@@ -19,6 +19,9 @@ import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
 import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
+import { useTutorial } from "@/hooks/useTutorial";
+import TutorialOverlay from "@/components/tutorial/TutorialOverlay";
+import TutorialLauncher from "@/components/tutorial/TutorialLauncher";
 import { ROBOTS } from "@/config/robots";
 import SidebarStrip from "@/components/sidebar/SidebarStrip";
 import SidebarPanel from "@/components/sidebar/SidebarPanel";
@@ -210,6 +213,24 @@ export default function Home() {
     recordCycle,
   ]);
 
+  // ── 14b. Tutorial system (placed after angles + ikState exist) ────────────
+  const {
+    activeTutorial,
+    currentStep,
+    stepIndex,
+    totalSteps,
+    isStepValid,
+    startTutorial,
+    nextStep,
+    prevStep,
+    exitTutorial,
+    isTutorialCompleted,
+  } = useTutorial({
+    angles,
+    openPanels,
+    ikSolved: ikState.isSolved,
+  });
+
   // ── 15. Data export ───────────────────────────────────────────────────────
   const {
     isRecording,
@@ -389,12 +410,41 @@ export default function Home() {
         position: "relative",
       }}
     >
+      {/* Tutorial overlay */}
+      <TutorialOverlay
+        activeTutorial={activeTutorial}
+        currentStep={currentStep}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        isStepValid={isStepValid}
+        onNext={nextStep}
+        onPrev={prevStep}
+        onExit={exitTutorial}
+      />
+
       {/* Robot selector — top center */}
       <RobotSelectorPanel
         robots={allRobots}
         activeRobotId={activeRobotId}
         onSelect={selectRobot}
       />
+
+      {/* Tutorial launcher — inline with other toggles */}
+      <div
+        style={{
+          position: "absolute",
+          top: "84px",
+          left: "calc(50% + 420px)",
+          zIndex: 60,
+        }}
+      >
+        <TutorialLauncher
+          onStart={startTutorial}
+          isTutorialCompleted={isTutorialCompleted}
+          isActive={!!activeTutorial}
+          inline
+        />
+      </div>
 
       {/* Ghost IK Solutions toggle */}
       <button

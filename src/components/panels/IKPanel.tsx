@@ -394,6 +394,7 @@ export default function IKPanel({
             >
               {/* Position */}
               <div
+                data-tutorial-id="ik-target-position"
                 style={{
                   background: "rgba(255,255,255,0.03)",
                   border: "1px solid rgba(255,255,255,0.07)",
@@ -544,6 +545,7 @@ export default function IKPanel({
             <div style={{ display: "flex", gap: "8px" }}>
               {/* Solve */}
               <button
+                data-tutorial-id="ik-solve-button"
                 onClick={onSolve}
                 disabled={ikState.isRunning}
                 style={{

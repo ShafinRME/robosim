@@ -34,6 +34,7 @@ export default function JointControlPanel({
       initial={{ x: -100, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
+      data-tutorial-id="joint-controls"
       style={{
         position: "absolute",
         top: "20px",
@@ -135,7 +136,7 @@ export default function JointControlPanel({
           }}
         >
           {config.joints.map((joint, i) => (
-            <div key={i}>
+            <div key={i} data-tutorial-id={`joint-slider-${i}`}>
               {/* Joint label row */}
               <div
                 style={{

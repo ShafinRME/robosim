@@ -334,7 +334,11 @@ export default function SidebarStrip({
       }
 
       elements.push(
-        <div key={id} data-icon-index={index}>
+        <div
+          key={id}
+          data-icon-index={index}
+          data-tutorial-id={`sidebar-icon-${id}`}
+        >
           <IconButton
             panelId={id}
             isOpen={openPanels.has(id)}
