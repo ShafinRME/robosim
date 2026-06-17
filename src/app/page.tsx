@@ -17,6 +17,7 @@ import DataExportPanel from "@/components/panels/DataExportPanel";
 import JacobianPanel from "@/components/panels/JacobianPanel";
 import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
 import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
+import TheoryPanel from "@/components/panels/TheoryPanel";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
 import { useTutorial } from "@/hooks/useTutorial";
@@ -765,6 +766,14 @@ export default function Home() {
           onGenerateAll={handleGenerateAll}
           onClearAll={handleClearWorkspaces}
         />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="theory"
+        isOpen={isPanelOpen("theory")}
+        onClose={() => closePanel("theory")}
+      >
+        <TheoryPanel activePanelId={activePanel} />
       </SidebarPanel>
     </main>
   );

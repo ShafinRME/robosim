@@ -158,6 +158,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "theory",
+    icon: "📐",
+    label: "Theory Reference",
+    shortcut: "T",
+    group: "info",
+    width: "wide",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────
