@@ -18,6 +18,8 @@ import JacobianPanel from "@/components/panels/JacobianPanel";
 import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
 import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
 import TheoryPanel from "@/components/panels/TheoryPanel";
+import ChallengePanel from "@/components/panels/ChallengePanel";
+import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
 import { useTutorial } from "@/hooks/useTutorial";
@@ -170,6 +172,23 @@ export default function Home() {
     getStatusLabel,
     getTypeLabel,
   } = useSingularity(editableConfig, angles);
+
+  // ── 10b. Challenge system ─────────────────────────────────────────────────
+  const {
+    activeChallenge,
+    progress: challengeProgress,
+    isSolved: challengeSolved,
+    goalText: challengeGoalText,
+    score: challengeScore,
+    startChallenge,
+    exitChallenge,
+    rerollChallenge,
+    allChallenges,
+  } = useChallenge({
+    angles,
+    endEffectorPose,
+    manipulability: singularityResult.manipulability,
+  });
 
   // ── 11. Auto-avoidance ────────────────────────────────────────────────────
   useEffect(() => {
@@ -774,6 +793,25 @@ export default function Home() {
         onClose={() => closePanel("theory")}
       >
         <TheoryPanel activePanelId={activePanel} />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="challenge"
+        isOpen={isPanelOpen("challenge")}
+        onClose={() => closePanel("challenge")}
+      >
+        <ChallengePanel
+          activeChallenge={activeChallenge}
+          goalText={challengeGoalText}
+          progress={challengeProgress}
+          isSolved={challengeSolved}
+          score={challengeScore}
+          allChallenges={allChallenges}
+          onStart={startChallenge}
+          onExit={exitChallenge}
+          onReroll={rerollChallenge}
+          onOpenPanel={togglePanel}
+        />
       </SidebarPanel>
     </main>
   );

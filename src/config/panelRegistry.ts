@@ -167,6 +167,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "wide",
     defaultOpen: false,
   },
+  {
+    id: "challenge",
+    icon: "🏆",
+    label: "Challenges",
+    shortcut: "C",
+    group: "info",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────
