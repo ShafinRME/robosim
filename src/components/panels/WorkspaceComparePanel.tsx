@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { RobotConfig } from "@/types/robot";
+import {
+  buildWorkspacePLY,
+  buildCombinedWorkspacePLY,
+  downloadPLY,
+  generatePLYFilename,
+  generateCombinedPLYFilename,
+} from "@/lib/plyExporter";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -67,6 +74,11 @@ function RobotCard({
   isComputing: boolean;
   onToggle: () => void;
 }) {
+  const handleExportPLY = () => {
+    if (!stats) return;
+    const ply = buildWorkspacePLY(stats);
+    downloadPLY(ply, generatePLYFilename(config.name));
+  };
   const hasStats = !!stats;
 
   return (
@@ -168,6 +180,23 @@ function RobotCard({
             value={stats.sampleCount.toLocaleString()}
             color="#555"
           />
+          <button
+            onClick={handleExportPLY}
+            style={{
+              width: "100%",
+              marginTop: 8,
+              padding: "6px 0",
+              borderRadius: 6,
+              border: `1px solid ${config.color}33`,
+              background: `${config.color}11`,
+              color: config.color,
+              fontSize: 10,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            ⬇ Export PLY
+          </button>
         </div>
       )}
 
@@ -202,7 +231,7 @@ export default function WorkspaceComparePanel({
   return (
     <div style={{ width: "100%", userSelect: "none" }}>
       {/* Action buttons */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+      <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
         <button
           onClick={onGenerateAll}
           disabled={isComputing}
@@ -242,6 +271,37 @@ export default function WorkspaceComparePanel({
           ✕ Clear
         </button>
       </div>
+
+      {/* Export all as combined PLY */}
+      {workspaceStats.size > 0 && (
+        <button
+          onClick={() => {
+            const visibleStats = Array.from(workspaceStats.values()).filter(
+              (s) => visibleWorkspaces.has(s.robotId),
+            );
+            const target =
+              visibleStats.length > 0
+                ? visibleStats
+                : Array.from(workspaceStats.values());
+            const ply = buildCombinedWorkspacePLY(target);
+            downloadPLY(ply, generateCombinedPLYFilename());
+          }}
+          style={{
+            width: "100%",
+            marginBottom: 14,
+            padding: "8px 0",
+            borderRadius: 8,
+            border: "1px solid rgba(255,255,255,0.1)",
+            background: "rgba(255,255,255,0.03)",
+            color: "#aaa",
+            fontSize: 10,
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          ⬇ Export All as Combined PLY
+        </button>
+      )}
 
       {/* Computing indicator */}
       {isComputing && (
