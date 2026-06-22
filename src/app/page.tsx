@@ -1,6 +1,8 @@
+/* eslint-disable react-hooks/refs */
 /* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
@@ -19,6 +21,7 @@ import EulerQuaternionPanel from "@/components/panels/EulerQuaternionPanel";
 import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
 import TheoryPanel from "@/components/panels/TheoryPanel";
 import ChallengePanel from "@/components/panels/ChallengePanel";
+import URDFImportPanel from "@/components/panels/URDFImportPanel";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -82,6 +85,9 @@ const SimulatorCanvas = dynamic(
 );
 
 export default function Home() {
+  // ── 0. Refs that must exist before any callback ───────────────────────────
+  const setActiveRobotIdRef = useRef<((id: string) => void) | null>(null);
+
   // ── 1. Panel Manager ──────────────────────────────────────────────────────
   const {
     panelOrder,
@@ -233,7 +239,7 @@ export default function Home() {
     recordCycle,
   ]);
 
-  // ── 14b. Tutorial system (placed after angles + ikState exist) ────────────
+  // ── 14b. Tutorial system ──────────────────────────────────────────────────
   const {
     activeTutorial,
     currentStep,
@@ -273,16 +279,16 @@ export default function Home() {
     getRange,
   } = useGraphData(editableConfig, dynamicsResult);
 
-  // ── 17. Refs ──────────────────────────────────────────────────────────────
+  // ── 17. State refs ────────────────────────────────────────────────────────
   const [showWorkspace, setShowWorkspace] = useState(false);
   const [showDHFrames, setShowDHFrames] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
+  const [importedRobot, setImportedRobot] = useState<RobotConfig | null>(null);
 
   // ── 17b. Ghost IK solutions ───────────────────────────────────────────────
   const [showGhosts, setShowGhosts] = useState(false);
   const [ghostSolutions, setGhostSolutions] = useState<IKSolution[]>([]);
 
-  // Recompute ghost solutions when IK target changes and ghosts are enabled
   useEffect(() => {
     if (!showGhosts || editableConfig.id !== "ur5") {
       setGhostSolutions([]);
@@ -316,9 +322,11 @@ export default function Home() {
           next.delete(robotId);
           return next;
         }
-        // Generate if not yet computed
         if (!workspaceStats.has(robotId)) {
-          const cfg = allConfigs.find((c) => c.id === robotId);
+          const cfg = [
+            ...allConfigs,
+            ...(importedRobot ? [importedRobot] : []),
+          ].find((c) => c.id === robotId);
           if (cfg) {
             setIsComputingWorkspace(true);
             setTimeout(() => {
@@ -332,7 +340,7 @@ export default function Home() {
         return next;
       });
     },
-    [workspaceStats, allConfigs],
+    [workspaceStats, allConfigs, importedRobot],
   );
 
   const handleGenerateAll = useCallback(() => {
@@ -354,8 +362,8 @@ export default function Home() {
   }, []);
 
   // ── 18. Robot switcher ────────────────────────────────────────────────────
-  const { activeRobotId, allRobots, selectRobot } = useRobotSwitcher(
-    (newConfig: RobotConfig) => {
+  const { activeRobotId, allRobots, selectRobot, setActiveRobotId } =
+    useRobotSwitcher((newConfig: RobotConfig) => {
       setActiveConfig(newConfig);
       resetAngles();
       resetIK();
@@ -363,7 +371,71 @@ export default function Home() {
       stopTraj();
       setShowWorkspace(false);
       setSceneKey((k) => k + 1);
+    });
+
+  // Wire ref immediately after useRobotSwitcher — safe, runs every render
+  setActiveRobotIdRef.current = setActiveRobotId;
+
+  // ── 18b. URDF import handler ──────────────────────────────────────────────
+  const handleURDFImport = useCallback(
+    (importedConfig: RobotConfig) => {
+      setActiveConfig(importedConfig);
+      setImportedRobot(importedConfig);
+      setActiveRobotIdRef.current?.(importedConfig.id);
+      resetAngles();
+      resetIK();
+      clearWaypoints();
+      stopTraj();
+      setShowWorkspace(false);
+      setSceneKey((k) => k + 1);
+      closePanel("urdf");
     },
+    [resetAngles, resetIK, clearWaypoints, stopTraj, closePanel],
+  );
+
+  // ── 18c. Remove imported robot ────────────────────────────────────────────
+  const handleRemoveImported = useCallback(() => {
+    setImportedRobot(null);
+    setActiveConfig(UR5);
+    setActiveRobotIdRef.current?.("ur5");
+    resetAngles();
+    resetIK();
+    clearWaypoints();
+    stopTraj();
+    setShowWorkspace(false);
+    setSceneKey((k) => k + 1);
+  }, [resetAngles, resetIK, clearWaypoints, stopTraj]);
+
+  // ── 18d. Unified robot select ─────────────────────────────────────────────
+  const handleSelectRobot = useCallback(
+    (id: string) => {
+      if (id === activeRobotId) return;
+      if (importedRobot && id === importedRobot.id) {
+        setActiveRobotIdRef.current?.(importedRobot.id);
+        setActiveConfig(importedRobot);
+        resetAngles();
+        resetIK();
+        clearWaypoints();
+        stopTraj();
+        setShowWorkspace(false);
+        setSceneKey((k) => k + 1);
+      } else {
+        setImportedRobot((prev) => {
+          // keep importedRobot state but just switch away from it
+          return prev;
+        });
+        selectRobot(id);
+      }
+    },
+    [
+      activeRobotId,
+      importedRobot,
+      selectRobot,
+      resetAngles,
+      resetIK,
+      clearWaypoints,
+      stopTraj,
+    ],
   );
 
   // ── 19. Init handler ──────────────────────────────────────────────────────
@@ -430,7 +502,6 @@ export default function Home() {
         position: "relative",
       }}
     >
-      {/* Tutorial overlay */}
       <TutorialOverlay
         activeTutorial={activeTutorial}
         currentStep={currentStep}
@@ -442,14 +513,14 @@ export default function Home() {
         onExit={exitTutorial}
       />
 
-      {/* Robot selector — top center */}
       <RobotSelectorPanel
         robots={allRobots}
         activeRobotId={activeRobotId}
-        onSelect={selectRobot}
+        onSelect={handleSelectRobot}
+        importedRobot={importedRobot}
+        onRemoveImported={handleRemoveImported}
       />
 
-      {/* Tutorial launcher — inline with other toggles */}
       <div
         style={{
           position: "absolute",
@@ -466,7 +537,6 @@ export default function Home() {
         />
       </div>
 
-      {/* Ghost IK Solutions toggle */}
       <button
         onClick={() => setShowGhosts((v) => !v)}
         style={{
@@ -491,7 +561,6 @@ export default function Home() {
         👻 IK Ghosts
       </button>
 
-      {/* DH Frames toggle button */}
       <button
         onClick={() => setShowDHFrames((v) => !v)}
         style={{
@@ -516,7 +585,6 @@ export default function Home() {
         ⊕ DH Frames
       </button>
 
-      {/* Collision status indicator */}
       <div
         style={{
           position: "absolute",
@@ -561,7 +629,6 @@ export default function Home() {
         </span>
       </div>
 
-      {/* 3D Scene */}
       <SimulatorCanvas
         key={sceneKey}
         onInit={handleInit}
@@ -579,7 +646,6 @@ export default function Home() {
         ghostSolutions={showGhosts ? ghostSolutions.map((s) => s.angles) : []}
       />
 
-      {/* Joint controls — pinned left */}
       <JointControlPanel
         config={editableConfig}
         angles={angles}
@@ -587,7 +653,6 @@ export default function Home() {
         onReset={resetAngles}
       />
 
-      {/* ── Sidebar Strip ── */}
       <SidebarStrip
         panelOrder={panelOrder}
         openPanels={openPanels}
@@ -597,8 +662,6 @@ export default function Home() {
         onResetOrder={resetOrder}
         onCloseAll={closeAll}
       />
-
-      {/* ── Sidebar Panels ── */}
 
       <SidebarPanel
         panelId="ik"
@@ -784,6 +847,7 @@ export default function Home() {
           onToggleWorkspace={handleToggleWorkspace}
           onGenerateAll={handleGenerateAll}
           onClearAll={handleClearWorkspaces}
+          importedRobot={importedRobot}
         />
       </SidebarPanel>
 
@@ -811,6 +875,21 @@ export default function Home() {
           onExit={exitChallenge}
           onReroll={rerollChallenge}
           onOpenPanel={togglePanel}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="urdf"
+        isOpen={isPanelOpen("urdf")}
+        onClose={() => closePanel("urdf")}
+      >
+        <URDFImportPanel
+          onImport={handleURDFImport}
+          currentRobotName={
+            editableConfig.id.startsWith("urdf-")
+              ? editableConfig.name
+              : undefined
+          }
         />
       </SidebarPanel>
     </main>

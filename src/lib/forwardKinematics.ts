@@ -21,6 +21,83 @@ function multiply(A: Mat4, B: Mat4): Mat4 {
   return C;
 }
 
+// ─── Raw-transform joint motion (URDF import support) ────────────────────────
+// Rodrigues' rotation formula: rotate by angle θ about unit axis n̂
+function axisRotationMatrix(
+  axis: [number, number, number],
+  angleRad: number,
+): Mat4 {
+  const [x, y, z] = axis;
+  const len = Math.sqrt(x * x + y * y + z * z) || 1;
+  const nx = x / len,
+    ny = y / len,
+    nz = z / len;
+
+  const c = Math.cos(angleRad);
+  const s = Math.sin(angleRad);
+  const t = 1 - c;
+
+  return [
+    t * nx * nx + c,
+    t * nx * ny - s * nz,
+    t * nx * nz + s * ny,
+    0,
+    t * nx * ny + s * nz,
+    t * ny * ny + c,
+    t * ny * nz - s * nx,
+    0,
+    t * nx * nz - s * ny,
+    t * ny * nz + s * nx,
+    t * nz * nz + c,
+    0,
+    0,
+    0,
+    0,
+    1,
+  ];
+}
+
+function axisTranslationMatrix(
+  axis: [number, number, number],
+  distance: number,
+): Mat4 {
+  const [x, y, z] = axis;
+  const len = Math.sqrt(x * x + y * y + z * z) || 1;
+  const nx = x / len,
+    ny = y / len,
+    nz = z / len;
+  return [
+    1,
+    0,
+    0,
+    nx * distance,
+    0,
+    1,
+    0,
+    ny * distance,
+    0,
+    0,
+    1,
+    nz * distance,
+    0,
+    0,
+    0,
+    1,
+  ];
+}
+
+function multiplyRaw(A: Mat4, B: Mat4): Mat4 {
+  const C: Mat4 = new Array(16).fill(0);
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      for (let k = 0; k < 4; k++) {
+        C[i * 4 + j] += A[i * 4 + k] * B[k * 4 + j];
+      }
+    }
+  }
+  return C;
+}
+
 // DH Transformation matrix for one joint
 // T = Rz(theta) * Tz(d) * Tx(a) * Rx(alpha)
 function dhMatrix(theta: number, d: number, a: number, alpha: number): Mat4 {
@@ -63,23 +140,40 @@ export function computeFK(
 
   for (let i = 0; i < config.joints.length; i++) {
     const joint = config.joints[i];
-    const { a, d, alpha, theta: thetaOffset } = joint.dhParams;
     const isPrismatic = joint.jointType === "prismatic";
 
-    let theta: number;
-    let dActual: number;
+    let Ti: Mat4;
 
-    if (isPrismatic) {
-      // Prismatic: angle input drives d (linear distance), theta stays fixed
-      theta = thetaOffset;
-      dActual = d + (anglesInDegrees[i] * Math.PI) / 180;
+    if (joint.rawTransform && joint.rawAxis) {
+      // ── URDF-imported joint: base transform × joint motion about local axis ──
+      let motionMatrix: Mat4;
+      if (isPrismatic) {
+        // Prismatic: angle input is a linear distance along the axis
+        motionMatrix = axisTranslationMatrix(joint.rawAxis, anglesInDegrees[i]);
+      } else {
+        // Revolute/continuous: angle input drives rotation about the axis
+        const angleRad = (anglesInDegrees[i] * Math.PI) / 180;
+        motionMatrix = axisRotationMatrix(joint.rawAxis, angleRad);
+      }
+      Ti = multiplyRaw(joint.rawTransform, motionMatrix);
     } else {
-      // Revolute: angle input drives theta (rotation), d stays fixed
-      theta = (anglesInDegrees[i] * Math.PI) / 180 + thetaOffset;
-      dActual = d;
+      // ── Hand-coded DH joint (UR5, SCARA, 3-DOF) — unchanged path ──────────
+      const { a, d, alpha, theta: thetaOffset } = joint.dhParams;
+
+      let theta: number;
+      let dActual: number;
+
+      if (isPrismatic) {
+        theta = thetaOffset;
+        dActual = d + (anglesInDegrees[i] * Math.PI) / 180;
+      } else {
+        theta = (anglesInDegrees[i] * Math.PI) / 180 + thetaOffset;
+        dActual = d;
+      }
+
+      Ti = dhMatrix(theta, dActual, a, alpha);
     }
 
-    const Ti = dhMatrix(theta, dActual, a, alpha);
     T = multiply(T, Ti);
     matrices.push([...T]);
   }

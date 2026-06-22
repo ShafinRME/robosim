@@ -27,6 +27,7 @@ export function useRobotSwitcher(onSwitch: (config: RobotConfig) => void) {
 
   return {
     activeRobotId,
+    setActiveRobotId,
     activeRobot,
     allRobots,
     selectRobot,

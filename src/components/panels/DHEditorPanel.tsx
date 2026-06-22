@@ -125,6 +125,9 @@ export default function DHEditorPanel({
 }: DHEditorPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
 
+  // URDF-imported robots use raw transforms — DH params don't apply
+  const isURDFRobot = config.joints.some((j) => j.rawTransform != null);
+
   return (
     <div
       style={{
@@ -243,113 +246,157 @@ export default function DHEditorPanel({
 
       {!collapsed && (
         <>
-          {/* Column headers */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "80px repeat(4, 1fr)",
-              gap: 4,
-              marginBottom: 6,
-              paddingBottom: 6,
-              borderBottom: "1px solid rgba(255,255,255,0.06)",
-            }}
-          >
-            <div style={{ fontSize: 10, color: "#888" }}>Joint</div>
-            {DH_COLS.map((col) => (
-              <div
-                key={col.key}
-                title={
-                  col.key === "a"
-                    ? "Link length: 0 to 5.0m"
-                    : col.key === "d"
-                      ? "Joint offset: -5.0 to 5.0m"
-                      : col.key === "alpha"
-                        ? "Twist angle: -2π to 2π rad"
-                        : "Joint offset: -2π to 2π rad"
-                }
-                style={{
-                  fontSize: 10,
-                  color: "#999",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                  cursor: "help",
-                }}
-              >
-                {col.label}
-                <span style={{ color: "#666", marginLeft: 2 }}>
-                  ({col.unit})
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Joint rows */}
-          {config.joints.map((joint, i) => (
+          {/* URDF notice — shown instead of editor for imported robots */}
+          {isURDFRobot && (
             <div
-              key={i}
               style={{
-                display: "grid",
-                gridTemplateColumns: "80px repeat(4, 1fr)",
-                gap: 4,
-                alignItems: "center",
-                marginBottom: 4,
-                padding: "4px 0",
-                borderBottom: "1px solid rgba(255,255,255,0.03)",
+                padding: "14px 12px",
+                borderRadius: 10,
+                background: "rgba(212,83,126,0.08)",
+                border: "1px solid rgba(212,83,126,0.25)",
+                marginBottom: 10,
+                textAlign: "center",
               }}
             >
-              {/* Joint name */}
-              <div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 600,
-                    color: config.color,
-                  }}
-                >
-                  J{i + 1}
-                </div>
-                <div
-                  style={{
-                    fontSize: 9,
-                    color: "#444",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {joint.name}
-                </div>
+              <div style={{ fontSize: 18, marginBottom: 6 }}>🤖</div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "#D4537E",
+                  marginBottom: 4,
+                }}
+              >
+                URDF Robot
+              </div>
+              <div
+                style={{
+                  fontSize: 10,
+                  color: "rgba(255,255,255,0.35)",
+                  lineHeight: 1.6,
+                }}
+              >
+                This robot uses raw 4×4 transforms from URDF.
+                <br />
+                DH parameter editing is not available.
+                <br />
+                Switch to UR5, SCARA, or 3-DOF to edit DH params.
+              </div>
+            </div>
+          )}
+
+          {/* Column headers — only for DH robots */}
+          {!isURDFRobot && (
+            <>
+              {/* Column headers */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "80px repeat(4, 1fr)",
+                  gap: 4,
+                  marginBottom: 6,
+                  paddingBottom: 6,
+                  borderBottom: "1px solid rgba(255,255,255,0.06)",
+                }}
+              >
+                <div style={{ fontSize: 10, color: "#888" }}>Joint</div>
+                {DH_COLS.map((col) => (
+                  <div
+                    key={col.key}
+                    title={
+                      col.key === "a"
+                        ? "Link length: 0 to 5.0m"
+                        : col.key === "d"
+                          ? "Joint offset: -5.0 to 5.0m"
+                          : col.key === "alpha"
+                            ? "Twist angle: -2π to 2π rad"
+                            : "Joint offset: -2π to 2π rad"
+                    }
+                    style={{
+                      fontSize: 10,
+                      color: "#999",
+                      textAlign: "right",
+                      fontFamily: "monospace",
+                      cursor: "help",
+                    }}
+                  >
+                    {col.label}
+                    <span style={{ color: "#666", marginLeft: 2 }}>
+                      ({col.unit})
+                    </span>
+                  </div>
+                ))}
               </div>
 
-              {/* DH parameter cells */}
-              {DH_COLS.map((col) => (
-                <EditableCell
-                  key={col.key}
-                  value={joint.dhParams[col.key]}
-                  onConfirm={(val) => onUpdate(i, col.key, val)}
-                />
-              ))}
-            </div>
-          ))}
+              {/* Joint rows */}
+              {config.joints.map((joint, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "80px repeat(4, 1fr)",
+                    gap: 4,
+                    alignItems: "center",
+                    marginBottom: 4,
+                    padding: "4px 0",
+                    borderBottom: "1px solid rgba(255,255,255,0.03)",
+                  }}
+                >
+                  {/* Joint name */}
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 600,
+                        color: config.color,
+                      }}
+                    >
+                      J{i + 1}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 9,
+                        color: "#444",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {joint.name}
+                    </div>
+                  </div>
 
-          {/* Footer hint */}
-          <div
-            style={{
-              marginTop: 8,
-              paddingTop: 8,
-              borderTop: "1px solid rgba(255,255,255,0.04)",
-              fontSize: 10,
-              color: "#777",
-              textAlign: "center",
-              lineHeight: 1.6,
-            }}
-          >
-            Click any value to edit · Enter to confirm · Esc to cancel
-            <br />
-            <span style={{ color: "#555" }}>
-              a: [0, 5m] · d: [-5, 5m] · α,θ₀: [-2π, 2π rad]
-            </span>
-          </div>
+                  {/* DH parameter cells */}
+                  {DH_COLS.map((col) => (
+                    <EditableCell
+                      key={col.key}
+                      value={joint.dhParams[col.key]}
+                      onConfirm={(val) => onUpdate(i, col.key, val)}
+                    />
+                  ))}
+                </div>
+              ))}
+
+              {/* Footer hint */}
+              <div
+                style={{
+                  marginTop: 8,
+                  paddingTop: 8,
+                  borderTop: "1px solid rgba(255,255,255,0.04)",
+                  fontSize: 10,
+                  color: "#777",
+                  textAlign: "center",
+                  lineHeight: 1.6,
+                }}
+              >
+                Click any value to edit · Enter to confirm · Esc to cancel
+                <br />
+                <span style={{ color: "#555" }}>
+                  a: [0, 5m] · d: [-5, 5m] · α,θ₀: [-2π, 2π rad]
+                </span>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>

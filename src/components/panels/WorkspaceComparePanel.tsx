@@ -21,6 +21,7 @@ interface WorkspaceComparePanelProps {
   onToggleWorkspace: (robotId: string) => void;
   onGenerateAll: () => void;
   onClearAll: () => void;
+  importedRobot?: RobotConfig | null;
 }
 
 // ─── Stat Row ─────────────────────────────────────────────────────────────────
@@ -227,6 +228,7 @@ export default function WorkspaceComparePanel({
   onToggleWorkspace,
   onGenerateAll,
   onClearAll,
+  importedRobot,
 }: WorkspaceComparePanelProps) {
   return (
     <div style={{ width: "100%", userSelect: "none" }}>
@@ -321,7 +323,7 @@ export default function WorkspaceComparePanel({
         </div>
       )}
 
-      {/* Robot cards */}
+      {/* Built-in robot cards */}
       {configs.map((config) => (
         <RobotCard
           key={config.id}
@@ -332,6 +334,45 @@ export default function WorkspaceComparePanel({
           onToggle={() => onToggleWorkspace(config.id)}
         />
       ))}
+
+      {/* Imported robot card — shown only when a URDF robot is loaded */}
+      {importedRobot && (
+        <>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              margin: "10px 0 8px",
+            }}
+          >
+            <div
+              style={{ flex: 1, height: 1, background: "rgba(212,83,126,0.2)" }}
+            />
+            <span
+              style={{
+                fontSize: 9,
+                color: "#D4537E",
+                letterSpacing: 1,
+                fontWeight: 700,
+              }}
+            >
+              IMPORTED
+            </span>
+            <div
+              style={{ flex: 1, height: 1, background: "rgba(212,83,126,0.2)" }}
+            />
+          </div>
+          <RobotCard
+            key={importedRobot.id}
+            config={importedRobot}
+            stats={workspaceStats.get(importedRobot.id)}
+            isVisible={visibleWorkspaces.has(importedRobot.id)}
+            isComputing={isComputing}
+            onToggle={() => onToggleWorkspace(importedRobot.id)}
+          />
+        </>
+      )}
 
       {/* Legend */}
       <div
@@ -353,30 +394,32 @@ export default function WorkspaceComparePanel({
         >
           POINT CLOUD LEGEND
         </div>
-        {configs.map((config) => (
-          <div
-            key={config.id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              marginBottom: 4,
-            }}
-          >
+        {[...configs, ...(importedRobot ? [importedRobot] : [])].map(
+          (config) => (
             <div
+              key={config.id}
               style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: config.color,
-                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                marginBottom: 4,
               }}
-            />
-            <span style={{ fontSize: 9, color: "#666" }}>
-              {config.name} workspace
-            </span>
-          </div>
-        ))}
+            >
+              <div
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: config.color,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ fontSize: 9, color: "#666" }}>
+                {config.name} workspace
+              </span>
+            </div>
+          ),
+        )}
         <div style={{ fontSize: 9, color: "#444", marginTop: 4 }}>
           3000 Monte Carlo samples per robot
         </div>

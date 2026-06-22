@@ -176,6 +176,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "urdf",
+    icon: "🤖",
+    label: "URDF Import",
+    shortcut: "U",
+    group: "research",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

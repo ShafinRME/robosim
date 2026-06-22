@@ -13,6 +13,12 @@ export interface JointConfig {
   max: number;
   jointType?: JointType; // default = revolute
   dhParams: DHParams;
+  // ── URDF import support ──────────────────────────────────────────────────
+  // When present, FK uses this raw 4×4 transform + axis instead of DH params.
+  // Populated only for joints imported via urdfParser.ts — hand-coded robots
+  // (UR5, SCARA, 3-DOF) never set these and are unaffected.
+  rawTransform?: number[]; // row-major flat 4×4, base transform before joint motion
+  rawAxis?: [number, number, number]; // local rotation/translation axis
 }
 
 export interface RobotConfig {

@@ -169,8 +169,10 @@ export function detectSingularity(
   config: RobotConfig,
   anglesDeg: number[],
 ): SingularityResult {
-  // Singularity detection only meaningful for 6DOF revolute arms
-  if (config.id !== "ur5") {
+  // Skip singularity detection for robots with fewer than 3 DOF
+  // or the planar 3DOF (no meaningful Jacobian rank loss)
+  const skipIds = ["planar3dof", "scara"];
+  if (config.dof < 3 || skipIds.includes(config.id)) {
     return {
       manipulability: 1.0,
       isSingular: false,
@@ -187,10 +189,19 @@ export function detectSingularity(
   const isSingular = manipulability < SINGULAR_THRESHOLD;
   const isWarning = manipulability < WARNING_THRESHOLD;
 
-  const { type, affectedJoints } = classifySingularity(
-    anglesDeg,
-    manipulability,
-  );
+  const { type, affectedJoints } =
+    config.id === "ur5"
+      ? classifySingularity(anglesDeg, manipulability)
+      : {
+          type:
+            manipulability < WARNING_THRESHOLD
+              ? ("shoulder" as SingularityType)
+              : ("none" as SingularityType),
+          affectedJoints:
+            manipulability < WARNING_THRESHOLD
+              ? config.joints.map((_, i) => i)
+              : [],
+        };
 
   const severity = isWarning
     ? Math.max(0, 1 - manipulability / WARNING_THRESHOLD)
