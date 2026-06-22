@@ -22,6 +22,7 @@ import WorkspaceComparePanel from "@/components/panels/WorkspaceComparePanel";
 import TheoryPanel from "@/components/panels/TheoryPanel";
 import ChallengePanel from "@/components/panels/ChallengePanel";
 import URDFImportPanel from "@/components/panels/URDFImportPanel";
+import PythonBridgePanel from "@/components/panels/PythonBridgePanel";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -890,6 +891,22 @@ export default function Home() {
               ? editableConfig.name
               : undefined
           }
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="python"
+        isOpen={isPanelOpen("python")}
+        onClose={() => closePanel("python")}
+      >
+        <PythonBridgePanel
+          config={editableConfig}
+          sampleCount={sampleCount}
+          isRecording={isRecording}
+          onOpenExport={() => {
+            closePanel("python");
+            togglePanel("export");
+          }}
         />
       </SidebarPanel>
     </main>

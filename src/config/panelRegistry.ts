@@ -185,6 +185,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "python",
+    icon: "🐍",
+    label: "Python Bridge",
+    shortcut: "Y",
+    group: "research",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────
