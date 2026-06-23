@@ -31,6 +31,11 @@ interface SimulatorCanvasProps {
   compareWorkspaces?: Map<string, WorkspaceStats>;
   visibleWorkspaces?: Set<string>;
   ghostSolutions?: number[][];
+  // Pick and place object
+  pickPlaceObjectPos?: { x: number; y: number; z: number } | null;
+  pickPlaceObjectState?: "at_pick" | "held" | "at_place" | null;
+  pickMarkerPos?: { x: number; y: number; z: number } | null;
+  placeMarkerPos?: { x: number; y: number; z: number } | null;
 }
 
 export default function SimulatorCanvas({
@@ -47,6 +52,10 @@ export default function SimulatorCanvas({
   compareWorkspaces,
   visibleWorkspaces,
   ghostSolutions = [],
+  pickPlaceObjectPos,
+  pickPlaceObjectState,
+  pickMarkerPos,
+  placeMarkerPos,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -58,6 +67,10 @@ export default function SimulatorCanvas({
   const comparePointsRef = useRef<Map<string, THREE.Points>>(new Map());
   const sceneRef = useRef<THREE.Scene | null>(null);
   const ghostManagerRef = useRef<GhostArmManager | null>(null);
+  const pickPlaceObjectRef = useRef<THREE.Mesh | null>(null);
+  const pickPlaceObjectMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const pickMarkerRef = useRef<THREE.Mesh | null>(null);
+  const placeMarkerRef = useRef<THREE.Mesh | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -145,6 +158,50 @@ export default function SimulatorCanvas({
     ghostManagerRef.current = ghostManager;
     scene.add(ghostManager.group);
 
+    // Pick and place object cube
+    const objGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+    const objMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0x92400e,
+      emissiveIntensity: 0.4,
+      metalness: 0.3,
+      roughness: 0.5,
+    });
+    const objMesh = new THREE.Mesh(objGeo, objMat);
+    objMesh.castShadow = true;
+    objMesh.visible = false; // hidden until pick-place starts
+    scene.add(objMesh);
+    pickPlaceObjectRef.current = objMesh;
+    pickPlaceObjectMatRef.current = objMat;
+
+    // Pick position marker — green diamond
+    const pickMarkerGeo = new THREE.OctahedronGeometry(0.08);
+    const pickMarkerMat = new THREE.MeshStandardMaterial({
+      color: 0x1d9e75,
+      emissive: 0x0a4a32,
+      emissiveIntensity: 0.6,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const pickMarkerMesh = new THREE.Mesh(pickMarkerGeo, pickMarkerMat);
+    pickMarkerMesh.visible = false;
+    scene.add(pickMarkerMesh);
+    pickMarkerRef.current = pickMarkerMesh;
+
+    // Place position marker — purple diamond
+    const placeMarkerGeo = new THREE.OctahedronGeometry(0.08);
+    const placeMarkerMat = new THREE.MeshStandardMaterial({
+      color: 0x7f77dd,
+      emissive: 0x3a3580,
+      emissiveIntensity: 0.6,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const placeMarkerMesh = new THREE.Mesh(placeMarkerGeo, placeMarkerMat);
+    placeMarkerMesh.visible = false;
+    scene.add(placeMarkerMesh);
+    placeMarkerRef.current = placeMarkerMesh;
+
     // Animation loop
     let animationId: number;
     const animate = () => {
@@ -154,6 +211,18 @@ export default function SimulatorCanvas({
       clockRef.current.lastTime = now;
       if (markerRef.current) {
         markerRef.current.animate(delta);
+      }
+      // Slowly rotate pick-place object and markers
+      if (pickPlaceObjectRef.current?.visible) {
+        pickPlaceObjectRef.current.rotation.y += delta * 1.2;
+      }
+      if (pickMarkerRef.current?.visible) {
+        pickMarkerRef.current.rotation.y += delta * 1.5;
+        pickMarkerRef.current.rotation.x += delta * 0.8;
+      }
+      if (placeMarkerRef.current?.visible) {
+        placeMarkerRef.current.rotation.y -= delta * 1.5;
+        placeMarkerRef.current.rotation.x -= delta * 0.8;
       }
       // Update DH frames every frame
       if (dhFramesRef.current && anglesRef.current) {
@@ -196,6 +265,18 @@ export default function SimulatorCanvas({
         ghostManagerRef.current.dispose();
         ghostManagerRef.current = null;
       }
+      if (pickPlaceObjectRef.current) {
+        objGeo.dispose();
+        objMat.dispose();
+        pickPlaceObjectRef.current = null;
+        pickPlaceObjectMatRef.current = null;
+      }
+      pickMarkerGeo.dispose();
+      pickMarkerMat.dispose();
+      placeMarkerGeo.dispose();
+      placeMarkerMat.dispose();
+      pickMarkerRef.current = null;
+      placeMarkerRef.current = null;
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
@@ -300,6 +381,70 @@ export default function SimulatorCanvas({
       singularitySeverity,
     );
   }, [singularityAffectedJoints, singularitySeverity, collisionSeverity]);
+
+  // Update pick-place object position + state color
+  useEffect(() => {
+    const mesh = pickPlaceObjectRef.current;
+    const mat = pickPlaceObjectMatRef.current;
+    if (!mesh || !mat) return;
+
+    if (!pickPlaceObjectPos || !pickPlaceObjectState) {
+      mesh.visible = false;
+      return;
+    }
+
+    mesh.visible = true;
+
+    // FK convention: x=sideways, y=depth, z=UP
+    // Three.js convention: x=right, y=UP, z=toward camera
+    // Same mapping as targetMarker: Three.js(x,y,z) = FK(x, z, -y)
+    // Offset +0.06 in Three.js Y so cube sits ON the surface not inside it
+    mesh.position.set(
+      pickPlaceObjectPos.x,
+      pickPlaceObjectPos.z + 0.06,
+      pickPlaceObjectPos.y,
+    );
+
+    // Color by state
+    if (pickPlaceObjectState === "at_pick") {
+      mat.color.setHex(0xfbbf24); // amber — waiting
+      mat.emissive.setHex(0x92400e);
+      mat.emissiveIntensity = 0.4;
+    } else if (pickPlaceObjectState === "held") {
+      mat.color.setHex(0x1d9e75); // green — being carried
+      mat.emissive.setHex(0x0a4a32);
+      mat.emissiveIntensity = 0.6;
+    } else if (pickPlaceObjectState === "at_place") {
+      mat.color.setHex(0x7f77dd); // purple — placed
+      mat.emissive.setHex(0x3a3580);
+      mat.emissiveIntensity = 0.4;
+    }
+  }, [pickPlaceObjectPos, pickPlaceObjectState]);
+
+  // Update pick position marker
+  useEffect(() => {
+    const mesh = pickMarkerRef.current;
+    if (!mesh) return;
+    if (!pickMarkerPos) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.visible = true;
+    // Same mapping as targetMarker: Three.js(x,y,z) = FK(x,z,y)
+    mesh.position.set(pickMarkerPos.x, pickMarkerPos.z, pickMarkerPos.y);
+  }, [pickMarkerPos]);
+
+  // Update place position marker
+  useEffect(() => {
+    const mesh = placeMarkerRef.current;
+    if (!mesh) return;
+    if (!placeMarkerPos) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.visible = true;
+    mesh.position.set(placeMarkerPos.x, placeMarkerPos.z, placeMarkerPos.y);
+  }, [placeMarkerPos]);
 
   return (
     <div

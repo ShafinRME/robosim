@@ -194,6 +194,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "pickplace",
+    icon: "📦",
+    label: "Pick & Place",
+    shortcut: "X",
+    group: "control",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

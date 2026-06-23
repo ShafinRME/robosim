@@ -13,7 +13,7 @@ export interface IKState {
   positionError: number;
   orientationError: number;
   targetPosition: { x: number; y: number; z: number };
-  targetRotation: { x: number; y: number; z: number }; // degrees
+  targetRotation: { x: number; y: number; z: number };
 }
 
 const DEFAULT_STATE: IKState = {
@@ -31,14 +31,16 @@ const DEFAULT_STATE: IKState = {
 
 export function useIKSolver(
   config: RobotConfig,
-  currentAngles: number[], // live joint angles in degrees
-  onSolved: (newAngles: number[]) => void, // callback → update arm
+  currentAngles: number[],
+  onSolved: (newAngles: number[]) => void,
 ) {
   const [ikState, setIkState] = useState<IKState>(DEFAULT_STATE);
   const animFrameRef = useRef<number | null>(null);
   const isRunningRef = useRef(false);
 
-  // ─── Update target fields ──────────────────────────────────────────────────
+  // ── onAnimationComplete callback ref ──────────────────────────────────────
+  // External systems (pick-place sequencer) can subscribe to animation done
+  const onAnimationCompleteRef = useRef<(() => void) | null>(null);
 
   const setTargetPosition = useCallback(
     (axis: "x" | "y" | "z", value: number) => {
@@ -64,8 +66,6 @@ export function useIKSolver(
     [],
   );
 
-  // ─── Stop any running animation ────────────────────────────────────────────
-
   const stopIK = useCallback(() => {
     isRunningRef.current = false;
     if (animFrameRef.current !== null) {
@@ -75,90 +75,100 @@ export function useIKSolver(
     setIkState((prev) => ({ ...prev, isRunning: false }));
   }, []);
 
-  // ─── Solve IK ─────────────────────────────────────────────────────────────
-  // Runs the solver synchronously but animates the result by
-  // interpolating from current angles → solved angles over ~40 frames.
+  const solveIKTarget = useCallback(
+    (
+      overrideTarget?: { x: number; y: number; z: number },
+      overrideRotation?: { x: number; y: number; z: number },
+    ) => {
+      stopIK();
+      isRunningRef.current = true;
 
-  const solveIKTarget = useCallback(() => {
-    // Stop previous run if any
-    stopIK();
-    isRunningRef.current = true;
+      // isSolved stays FALSE until animation completes
+      setIkState((prev) => ({
+        ...prev,
+        isRunning: true,
+        isSolved: false,
+        hasFailed: false,
+      }));
 
-    setIkState((prev) => ({
-      ...prev,
-      isRunning: true,
-      isSolved: false,
-      hasFailed: false,
-    }));
+      // Use override target if provided, else read from state
+      const pos = overrideTarget ?? ikState.targetPosition;
+      const rot = overrideRotation ?? ikState.targetRotation;
 
-    // Build IKTarget from state snapshot
-    const snapshot = ikState;
-    const target: IKTarget = {
-      position: new THREE.Vector3(
-        snapshot.targetPosition.x,
-        snapshot.targetPosition.y,
-        snapshot.targetPosition.z,
-      ),
-      rotation: new THREE.Euler(
-        (snapshot.targetRotation.x * Math.PI) / 180,
-        (snapshot.targetRotation.y * Math.PI) / 180,
-        (snapshot.targetRotation.z * Math.PI) / 180,
-        "XYZ",
-      ),
-    };
+      const target: IKTarget = {
+        position: new THREE.Vector3(pos.x, pos.y, pos.z),
+        rotation: new THREE.Euler(
+          (rot.x * Math.PI) / 180,
+          (rot.y * Math.PI) / 180,
+          (rot.z * Math.PI) / 180,
+          "XYZ",
+        ),
+      };
 
-    // Run solver (synchronous — typically < 5ms for 150 iterations)
-    const result: IKResult = solveIK(
-      target,
-      currentAngles,
-      config,
-      DEFAULT_IK_CONFIG,
-    );
-
-    // Update status immediately
-    setIkState((prev) => ({
-      ...prev,
-      iterations: result.iterations,
-      positionError: result.positionError,
-      orientationError: result.orientationError,
-      isSolved: result.success,
-      hasFailed: !result.success,
-    }));
-
-    // ── Animate: interpolate current → solved over TOTAL_FRAMES ──────────────
-    const startAngles = [...currentAngles];
-    const endAngles = result.jointAngles;
-    const TOTAL_FRAMES = 45;
-    let frame = 0;
-
-    const animate = () => {
-      if (!isRunningRef.current) return;
-
-      frame++;
-      const t = Math.min(frame / TOTAL_FRAMES, 1);
-      // Ease in-out cubic
-      const ease = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-
-      const interpolated = startAngles.map(
-        (start, i) => start + (endAngles[i] - start) * ease,
+      const result: IKResult = solveIK(
+        target,
+        currentAngles,
+        config,
+        DEFAULT_IK_CONFIG,
       );
 
-      onSolved(interpolated);
-
-      if (frame < TOTAL_FRAMES && isRunningRef.current) {
-        animFrameRef.current = requestAnimationFrame(animate);
-      } else {
-        // Snap to exact solution at end
-        onSolved(endAngles);
+      if (!result.success) {
+        // Failed — no animation needed
+        setIkState((prev) => ({
+          ...prev,
+          isRunning: false,
+          isSolved: false,
+          hasFailed: true,
+          iterations: result.iterations,
+          positionError: result.positionError,
+          orientationError: result.orientationError,
+        }));
         isRunningRef.current = false;
-        setIkState((prev) => ({ ...prev, isRunning: false }));
+        return;
       }
-    };
 
-    animFrameRef.current = requestAnimationFrame(animate);
-  }, [config, currentAngles, ikState, onSolved, stopIK]);
+      // Animate current → solved over TOTAL_FRAMES
+      const startAngles = [...currentAngles];
+      const endAngles = result.jointAngles;
+      const TOTAL_FRAMES = 45;
+      let frame = 0;
 
-  // ─── Reset ────────────────────────────────────────────────────────────────
+      const animate = () => {
+        if (!isRunningRef.current) return;
+
+        frame++;
+        const t = Math.min(frame / TOTAL_FRAMES, 1);
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+
+        const interpolated = startAngles.map(
+          (start, i) => start + (endAngles[i] - start) * ease,
+        );
+        onSolved(interpolated);
+
+        if (frame < TOTAL_FRAMES && isRunningRef.current) {
+          animFrameRef.current = requestAnimationFrame(animate);
+        } else {
+          // Animation complete — NOW mark as solved
+          onSolved(endAngles);
+          isRunningRef.current = false;
+          setIkState((prev) => ({
+            ...prev,
+            isRunning: false,
+            isSolved: true, // ← only true AFTER animation done
+            hasFailed: false,
+            iterations: result.iterations,
+            positionError: result.positionError,
+            orientationError: result.orientationError,
+          }));
+          // Notify external subscribers (pick-place sequencer)
+          onAnimationCompleteRef.current?.();
+        }
+      };
+
+      animFrameRef.current = requestAnimationFrame(animate);
+    },
+    [config, currentAngles, ikState, onSolved, stopIK],
+  );
 
   const resetIK = useCallback(() => {
     stopIK();
@@ -172,5 +182,6 @@ export function useIKSolver(
     solveIKTarget,
     stopIK,
     resetIK,
+    onAnimationCompleteRef, // exposed for sequencer
   };
 }

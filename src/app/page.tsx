@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import JointControlPanel from "@/components/panels/JointControlPanel";
 import EndEffectorPanel from "@/components/panels/EndEffectorPanel";
@@ -23,6 +23,8 @@ import TheoryPanel from "@/components/panels/TheoryPanel";
 import ChallengePanel from "@/components/panels/ChallengePanel";
 import URDFImportPanel from "@/components/panels/URDFImportPanel";
 import PythonBridgePanel from "@/components/panels/PythonBridgePanel";
+import PickPlacePanel from "@/components/panels/PickPlacePanel";
+import { usePickPlace } from "@/hooks/usePickPlace";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -137,6 +139,7 @@ export default function Home() {
     solveIKTarget,
     stopIK,
     resetIK,
+    onAnimationCompleteRef,
   } = useIKSolver(editableConfig, angles, (newAngles) => {
     newAngles.forEach((angle, i) => updateAngle(i, angle));
   });
@@ -270,7 +273,56 @@ export default function Home() {
     clearSession,
   } = useDataExport(editableConfig, angles, endEffectorPose, dynamicsResult);
 
-  // ── 16. Graph data ────────────────────────────────────────────────────────
+  // ── 15b. Pick and place ───────────────────────────────────────────────────────
+  // Pick/place default positions based on active robot workspace
+  const pickPlaceDefaults = useMemo(() => {
+    const id = editableConfig.id;
+    if (id === "scara")
+      return {
+        pickPos: { x: 1.0, y: 0.0, z: 0.2 },
+        placePos: { x: 0.0, y: 1.0, z: 0.2 },
+      };
+    if (id === "planar3dof")
+      return {
+        pickPos: { x: 1.0, y: 0.0, z: 0.0 },
+        placePos: { x: 0.5, y: 0.8, z: 0.0 },
+      };
+    // UR5 and URDF robots
+    return {
+      pickPos: { x: 1.5, y: -0.5, z: 0.5 },
+      placePos: { x: 1.5, y: 0.8, z: 0.5 },
+    };
+  }, [editableConfig.id]);
+
+  const {
+    pickPlaceConfig,
+    setPickPos,
+    setPlacePos,
+    sequencerState,
+    currentStep: pickPlaceStep,
+    isPaused: isPickPlacePaused,
+    objectPos,
+    objectState,
+    startSequence,
+    pauseSequence,
+    resumeSequence,
+    stopSequence,
+    resetSequence,
+    sequencerIKTarget,
+    isSequencerActive,
+    notifyIKSolved,
+  } = usePickPlace(
+    open,
+    close,
+    {
+      x: endEffectorPose.x,
+      y: endEffectorPose.y,
+      z: endEffectorPose.z,
+    },
+    pickPlaceDefaults,
+  );
+
+  // ── 16. Graph data ────────────────────────────────────────────────────────────
   const {
     frameCount,
     isPaused,
@@ -464,6 +516,24 @@ export default function Home() {
       ? "failed"
       : "idle";
 
+  useEffect(() => {
+    // Keep callback alive as long as hook is mounted
+    // notifyIKSolved internally checks waitingForIKRef so safe to always set
+    onAnimationCompleteRef.current = () => notifyIKSolved();
+  }, [notifyIKSolved]);
+
+  useEffect(() => {
+    if (!sequencerIKTarget || !isSequencerActive) return;
+    // For SCARA use neutral rotation — wrist rotation handled by J4
+    const rotation =
+      editableConfig.id === "scara"
+        ? { x: 0, y: 0, z: 0 }
+        : editableConfig.id === "planar3dof"
+          ? { x: 0, y: 0, z: 0 }
+          : { x: 90, y: 0, z: 0 }; // UR5 default
+    solveIKTarget(sequencerIKTarget, rotation);
+  }, [sequencerIKTarget, isSequencerActive, editableConfig.id]);
+
   const ikTarget = {
     x: ikState.targetPosition.x,
     y: ikState.targetPosition.y,
@@ -645,6 +715,28 @@ export default function Home() {
         compareWorkspaces={workspaceStats}
         visibleWorkspaces={visibleWorkspaces}
         ghostSolutions={showGhosts ? ghostSolutions.map((s) => s.angles) : []}
+        pickPlaceObjectPos={
+          isPanelOpen("pickplace") &&
+          (isSequencerActive ||
+            isPickPlacePaused ||
+            sequencerState.currentStepId === "done")
+            ? objectPos
+            : null
+        }
+        pickPlaceObjectState={
+          isPanelOpen("pickplace") &&
+          (isSequencerActive ||
+            isPickPlacePaused ||
+            sequencerState.currentStepId === "done")
+            ? objectState
+            : null
+        }
+        pickMarkerPos={
+          isPanelOpen("pickplace") ? pickPlaceConfig.pickPos : null
+        }
+        placeMarkerPos={
+          isPanelOpen("pickplace") ? pickPlaceConfig.placePos : null
+        }
       />
 
       <JointControlPanel
@@ -891,6 +983,28 @@ export default function Home() {
               ? editableConfig.name
               : undefined
           }
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="pickplace"
+        isOpen={isPanelOpen("pickplace")}
+        onClose={() => closePanel("pickplace")}
+      >
+        <PickPlacePanel
+          config={pickPlaceConfig}
+          sequencerState={sequencerState}
+          currentStep={pickPlaceStep}
+          objectState={objectState}
+          isPaused={isPickPlacePaused}
+          robotId={editableConfig.id}
+          onStart={startSequence}
+          onPause={pauseSequence}
+          onResume={resumeSequence}
+          onStop={stopSequence}
+          onReset={resetSequence}
+          onSetPickPos={setPickPos}
+          onSetPlacePos={setPlacePos}
         />
       </SidebarPanel>
 
