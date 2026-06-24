@@ -25,6 +25,8 @@ import URDFImportPanel from "@/components/panels/URDFImportPanel";
 import PythonBridgePanel from "@/components/panels/PythonBridgePanel";
 import PickPlacePanel from "@/components/panels/PickPlacePanel";
 import { usePickPlace } from "@/hooks/usePickPlace";
+import MultiRobotPanel from "@/components/panels/MultiRobotPanel";
+import { useMultiRobot } from "@/hooks/useMultiRobot";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -321,6 +323,30 @@ export default function Home() {
     },
     pickPlaceDefaults,
   );
+
+  // ── 15c. Multi-robot ──────────────────────────────────────────────────────────
+  const {
+    multiState,
+    isMultiMode,
+    activeInstance,
+    addRobot: addMultiRobot,
+    removeRobot: removeMultiRobot,
+    selectRobot: selectMultiRobot,
+    setInstanceAngles,
+    setInstancePosition,
+    toggleMultiMode,
+    syncActiveAngles,
+  } = useMultiRobot(editableConfig, angles);
+
+  // Sync active instance angles to state periodically
+  // (used for ghost freezing when switching — not for real-time rendering)
+  useEffect(() => {
+    if (!isMultiMode) return;
+    const interval = setInterval(() => {
+      syncActiveAngles(angles);
+    }, 500); // every 500ms is enough for ghost freeze accuracy
+    return () => clearInterval(interval);
+  }, [angles, isMultiMode, syncActiveAngles]);
 
   // ── 16. Graph data ────────────────────────────────────────────────────────────
   const {
@@ -737,6 +763,8 @@ export default function Home() {
         placeMarkerPos={
           isPanelOpen("pickplace") ? pickPlaceConfig.placePos : null
         }
+        multiRobotInstances={isMultiMode ? multiState.instances : []}
+        activeInstanceId={multiState.activeInstanceId}
       />
 
       <JointControlPanel
@@ -968,6 +996,24 @@ export default function Home() {
           onExit={exitChallenge}
           onReroll={rerollChallenge}
           onOpenPanel={togglePanel}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="multirobot"
+        isOpen={isPanelOpen("multirobot")}
+        onClose={() => closePanel("multirobot")}
+      >
+        <MultiRobotPanel
+          isMultiMode={isMultiMode}
+          instances={multiState.instances}
+          activeInstanceId={multiState.activeInstanceId}
+          availableRobots={allRobots}
+          onToggleMultiMode={toggleMultiMode}
+          onAddRobot={addMultiRobot}
+          onRemoveRobot={removeMultiRobot}
+          onSelectRobot={selectMultiRobot}
+          onSetPosition={setInstancePosition}
         />
       </SidebarPanel>
 

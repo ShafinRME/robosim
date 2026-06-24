@@ -203,6 +203,15 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "multirobot",
+    icon: "🤖",
+    label: "Multi-Robot",
+    shortcut: "M",
+    group: "control",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

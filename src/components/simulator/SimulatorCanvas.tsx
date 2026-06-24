@@ -16,6 +16,15 @@ import {
 import { WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { createGhostArmManager, GhostArmManager } from "@/lib/ghostArmRenderer";
 import { RobotConfig } from "@/types/robot";
+import {
+  RobotInstance,
+  buildInstanceArm,
+  updateGhostArm,
+  removeInstanceArm,
+  applyGhostTint,
+  applyActiveHighlight,
+  createInstanceLabel,
+} from "@/lib/multiRobotManager";
 
 interface SimulatorCanvasProps {
   onInit: () => DHRobotArm;
@@ -36,6 +45,8 @@ interface SimulatorCanvasProps {
   pickPlaceObjectState?: "at_pick" | "held" | "at_place" | null;
   pickMarkerPos?: { x: number; y: number; z: number } | null;
   placeMarkerPos?: { x: number; y: number; z: number } | null;
+  multiRobotInstances?: RobotInstance[];
+  activeInstanceId?: string | null;
 }
 
 export default function SimulatorCanvas({
@@ -56,6 +67,8 @@ export default function SimulatorCanvas({
   pickPlaceObjectState,
   pickMarkerPos,
   placeMarkerPos,
+  multiRobotInstances = [],
+  activeInstanceId,
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -71,6 +84,16 @@ export default function SimulatorCanvas({
   const pickPlaceObjectMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const pickMarkerRef = useRef<THREE.Mesh | null>(null);
   const placeMarkerRef = useRef<THREE.Mesh | null>(null);
+  const instanceArmsRef = useRef<
+    Map<
+      string,
+      {
+        arm: import("@/lib/dhGeometry").DHRobotArm;
+        label: THREE.Sprite;
+      }
+    >
+  >(new Map());
+  const activeInstanceIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -215,6 +238,16 @@ export default function SimulatorCanvas({
       // Slowly rotate pick-place object and markers
       if (pickPlaceObjectRef.current?.visible) {
         pickPlaceObjectRef.current.rotation.y += delta * 1.2;
+      }
+
+      // Update active instance arm every frame from anglesRef
+      // This gives real-time joint control without waiting for React re-renders
+      const activeId = activeInstanceIdRef.current;
+      if (activeId && anglesRef.current) {
+        const entry = instanceArmsRef.current.get(activeId);
+        if (entry) {
+          entry.arm.updatePose(anglesRef.current);
+        }
       }
       if (pickMarkerRef.current?.visible) {
         pickMarkerRef.current.rotation.y += delta * 1.5;
@@ -374,13 +407,18 @@ export default function SimulatorCanvas({
   // Apply singularity visual state to arm
   useEffect(() => {
     if (!armDHRef.current) return;
-    // Only apply singularity highlight when no collision active
     if (collisionSeverity !== "none") return;
     armDHRef.current.setSingularityState(
       singularityAffectedJoints,
       singularitySeverity,
     );
   }, [singularityAffectedJoints, singularitySeverity, collisionSeverity]);
+
+  // Hide/show main arm in multi-robot mode
+  useEffect(() => {
+    if (!armDHRef.current) return;
+    armDHRef.current.rootGroup.visible = multiRobotInstances.length === 0;
+  }, [multiRobotInstances.length]);
 
   // Update pick-place object position + state color
   useEffect(() => {
@@ -421,6 +459,11 @@ export default function SimulatorCanvas({
     }
   }, [pickPlaceObjectPos, pickPlaceObjectState]);
 
+  // Keep activeInstanceIdRef current for animation loop
+  useEffect(() => {
+    activeInstanceIdRef.current = activeInstanceId ?? null;
+  }, [activeInstanceId]);
+
   // Update pick position marker
   useEffect(() => {
     const mesh = pickMarkerRef.current;
@@ -430,7 +473,6 @@ export default function SimulatorCanvas({
       return;
     }
     mesh.visible = true;
-    // Same mapping as targetMarker: Three.js(x,y,z) = FK(x,z,y)
     mesh.position.set(pickMarkerPos.x, pickMarkerPos.z, pickMarkerPos.y);
   }, [pickMarkerPos]);
 
@@ -445,6 +487,67 @@ export default function SimulatorCanvas({
     mesh.visible = true;
     mesh.position.set(placeMarkerPos.x, placeMarkerPos.z, placeMarkerPos.y);
   }, [placeMarkerPos]);
+
+  // ── Multi-robot instance rendering ────────────────────────────
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    const currentIds = new Set(multiRobotInstances.map((i) => i.instanceId));
+    const existingIds = new Set(instanceArmsRef.current.keys());
+
+    // Remove instances no longer in list
+    existingIds.forEach((id) => {
+      if (!currentIds.has(id)) {
+        const entry = instanceArmsRef.current.get(id);
+        if (entry) {
+          removeInstanceArm(entry.arm, scene);
+          scene.remove(entry.label);
+          entry.label.material.map?.dispose();
+          (entry.label.material as THREE.SpriteMaterial).dispose();
+        }
+        instanceArmsRef.current.delete(id);
+      }
+    });
+
+    // Add or update instances
+    multiRobotInstances.forEach((instance) => {
+      const isActive = instance.instanceId === activeInstanceId;
+
+      if (!instanceArmsRef.current.has(instance.instanceId)) {
+        // Build new arm
+        const arm = buildInstanceArm(instance, scene);
+        arm.updatePose(instance.angles);
+
+        // Apply tint
+        if (isActive) {
+          applyActiveHighlight(arm, instance.color);
+        } else {
+          applyGhostTint(arm, instance.color, 0.45);
+        }
+
+        // Create label sprite
+        const label = createInstanceLabel(instance.label, instance.color);
+        arm.rootGroup.add(label);
+
+        instanceArmsRef.current.set(instance.instanceId, { arm, label });
+      } else {
+        // Update existing arm
+        const entry = instanceArmsRef.current.get(instance.instanceId)!;
+
+        // Update position
+        entry.arm.rootGroup.position.copy(instance.position);
+
+        // Update pose for ghost arms (active arm is driven by main anglesRef)
+        if (!isActive) {
+          updateGhostArm(entry.arm, instance.angles);
+          applyGhostTint(entry.arm, instance.color, 0.45);
+        } else {
+          applyActiveHighlight(entry.arm, instance.color);
+        }
+      }
+    });
+  }, [multiRobotInstances, activeInstanceId]);
 
   return (
     <div
