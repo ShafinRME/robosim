@@ -27,6 +27,7 @@ import PickPlacePanel from "@/components/panels/PickPlacePanel";
 import { usePickPlace } from "@/hooks/usePickPlace";
 import MultiRobotPanel from "@/components/panels/MultiRobotPanel";
 import { useMultiRobot } from "@/hooks/useMultiRobot";
+import ROS2BridgePanel from "@/components/panels/ROS2BridgePanel";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -1015,6 +1016,14 @@ export default function Home() {
           onSelectRobot={selectMultiRobot}
           onSetPosition={setInstancePosition}
         />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="ros2"
+        isOpen={isPanelOpen("ros2")}
+        onClose={() => closePanel("ros2")}
+      >
+        <ROS2BridgePanel config={editableConfig} anglesDeg={angles} />
       </SidebarPanel>
 
       <SidebarPanel
