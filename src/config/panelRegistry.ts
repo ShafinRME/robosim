@@ -221,6 +221,24 @@ export const PANEL_REGISTRY: PanelDefinition[] = [
     width: "normal",
     defaultOpen: false,
   },
+  {
+    id: "sensors",
+    icon: "🔬",
+    label: "Sensor Sim",
+    shortcut: "N",
+    group: "research",
+    width: "normal",
+    defaultOpen: false,
+  },
+  {
+    id: "benchmark",
+    icon: "🏁",
+    label: "Benchmark",
+    shortcut: "B",
+    group: "research",
+    width: "normal",
+    defaultOpen: false,
+  },
 ];
 
 // ─── Default Panel Order ──────────────────────────────────────────────────────

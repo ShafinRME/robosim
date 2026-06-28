@@ -28,6 +28,10 @@ import { usePickPlace } from "@/hooks/usePickPlace";
 import MultiRobotPanel from "@/components/panels/MultiRobotPanel";
 import { useMultiRobot } from "@/hooks/useMultiRobot";
 import ROS2BridgePanel from "@/components/panels/ROS2BridgePanel";
+import SensorPanel from "@/components/panels/SensorPanel";
+import { useSensors } from "@/hooks/useSensors";
+import BenchmarkPanel from "@/components/panels/BenchmarkPanel";
+import { useBenchmark } from "@/hooks/useBenchmark";
 import { useChallenge } from "@/hooks/useChallenge";
 import { analyzeWorkspace, WorkspaceStats } from "@/lib/workspaceAnalyzer";
 import { findMultipleIKSolutions, IKSolution } from "@/lib/ikSolutionFinder";
@@ -348,6 +352,38 @@ export default function Home() {
     }, 500); // every 500ms is enough for ghost freeze accuracy
     return () => clearInterval(interval);
   }, [angles, isMultiMode, syncActiveAngles]);
+
+  // ── 15d. Sensors ──────────────────────────────────────────────────────────────
+  const {
+    readings: sensorReadings,
+    isActive: isSensorActive,
+    proximityConfig,
+    encoderBits,
+    encoderNoise,
+    updateRate: sensorUpdateRate,
+    toggleSensors,
+    setEncoderBits,
+    setEncoderNoise,
+    setUpdateRate: setSensorUpdateRate,
+    setProximityRange,
+    addProximityTarget,
+    removeProximityTarget,
+    updateProximityTarget,
+  } = useSensors(editableConfig, angles, dynamicsResult);
+
+  // ── 15e. Benchmark ────────────────────────────────────────────────────────────
+  const {
+    status: benchmarkStatus,
+    isRunning: isBenchmarkRunning,
+    progress: benchmarkProgress,
+    report: benchmarkReport,
+    config: benchmarkConfig,
+    updateConfig: updateBenchmarkConfig,
+    runSuite: runBenchmarkSuite,
+    runSingle: runBenchmarkSingle,
+    reset: resetBenchmark,
+    exportReport: exportBenchmarkReport,
+  } = useBenchmark(editableConfig);
 
   // ── 16. Graph data ────────────────────────────────────────────────────────────
   const {
@@ -764,6 +800,8 @@ export default function Home() {
         placeMarkerPos={
           isPanelOpen("pickplace") ? pickPlaceConfig.placePos : null
         }
+        proximityTargets={proximityConfig.targets}
+        proximityActive={isSensorActive && isPanelOpen("sensors")}
         multiRobotInstances={isMultiMode ? multiState.instances : []}
         activeInstanceId={multiState.activeInstanceId}
       />
@@ -1015,6 +1053,49 @@ export default function Home() {
           onRemoveRobot={removeMultiRobot}
           onSelectRobot={selectMultiRobot}
           onSetPosition={setInstancePosition}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="benchmark"
+        isOpen={isPanelOpen("benchmark")}
+        onClose={() => closePanel("benchmark")}
+      >
+        <BenchmarkPanel
+          status={benchmarkStatus}
+          isRunning={isBenchmarkRunning}
+          progress={benchmarkProgress}
+          report={benchmarkReport}
+          config={benchmarkConfig}
+          robotName={editableConfig.name}
+          onUpdateConfig={updateBenchmarkConfig}
+          onRunSuite={runBenchmarkSuite}
+          onRunSingle={runBenchmarkSingle}
+          onReset={resetBenchmark}
+          onExport={exportBenchmarkReport}
+        />
+      </SidebarPanel>
+
+      <SidebarPanel
+        panelId="sensors"
+        isOpen={isPanelOpen("sensors")}
+        onClose={() => closePanel("sensors")}
+      >
+        <SensorPanel
+          readings={sensorReadings}
+          isActive={isSensorActive}
+          proximityConfig={proximityConfig}
+          encoderBits={encoderBits}
+          encoderNoise={encoderNoise}
+          updateRate={sensorUpdateRate}
+          onToggle={toggleSensors}
+          onSetEncoderBits={setEncoderBits}
+          onSetEncoderNoise={setEncoderNoise}
+          onSetUpdateRate={setSensorUpdateRate}
+          onSetProximityRange={setProximityRange}
+          onUpdateProximityTarget={updateProximityTarget}
+          onRemoveProximityTarget={removeProximityTarget}
+          onAddProximityTarget={addProximityTarget}
         />
       </SidebarPanel>
 

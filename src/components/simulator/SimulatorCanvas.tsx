@@ -45,6 +45,8 @@ interface SimulatorCanvasProps {
   pickPlaceObjectState?: "at_pick" | "held" | "at_place" | null;
   pickMarkerPos?: { x: number; y: number; z: number } | null;
   placeMarkerPos?: { x: number; y: number; z: number } | null;
+  proximityTargets?: Array<{ x: number; y: number; z: number; label: string }>;
+  proximityActive?: boolean;
   multiRobotInstances?: RobotInstance[];
   activeInstanceId?: string | null;
 }
@@ -67,6 +69,8 @@ export default function SimulatorCanvas({
   pickPlaceObjectState,
   pickMarkerPos,
   placeMarkerPos,
+  proximityTargets = [],
+  proximityActive = false,
   multiRobotInstances = [],
   activeInstanceId,
 }: SimulatorCanvasProps) {
@@ -84,6 +88,8 @@ export default function SimulatorCanvas({
   const pickPlaceObjectMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const pickMarkerRef = useRef<THREE.Mesh | null>(null);
   const placeMarkerRef = useRef<THREE.Mesh | null>(null);
+  const proximityMarkerRefs = useRef<THREE.Mesh[]>([]);
+  const proximityMarkerMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const instanceArmsRef = useRef<
     Map<
       string,
@@ -225,6 +231,23 @@ export default function SimulatorCanvas({
     scene.add(placeMarkerMesh);
     placeMarkerRef.current = placeMarkerMesh;
 
+    // Proximity target markers — up to 5 small spheres
+    for (let i = 0; i < 5; i++) {
+      const geo = new THREE.SphereGeometry(0.05, 12, 12);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0x92400e,
+        emissiveIntensity: 0.8,
+        transparent: true,
+        opacity: 0.8,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      scene.add(mesh);
+      proximityMarkerRefs.current.push(mesh);
+      proximityMarkerMatsRef.current.push(mat);
+    }
+
     // Animation loop
     let animationId: number;
     const animate = () => {
@@ -257,6 +280,16 @@ export default function SimulatorCanvas({
         placeMarkerRef.current.rotation.y -= delta * 1.5;
         placeMarkerRef.current.rotation.x -= delta * 0.8;
       }
+      // Pulse proximity markers
+      proximityMarkerRefs.current.forEach((mesh, i) => {
+        if (mesh.visible) {
+          const mat = proximityMarkerMatsRef.current[i];
+          if (mat) {
+            mat.emissiveIntensity =
+              0.5 + 0.5 * Math.sin(performance.now() / 400 + i * 1.2);
+          }
+        }
+      });
       // Update DH frames every frame
       if (dhFramesRef.current && anglesRef.current) {
         dhFramesRef.current.update(config, anglesRef.current);
@@ -310,6 +343,12 @@ export default function SimulatorCanvas({
       placeMarkerMat.dispose();
       pickMarkerRef.current = null;
       placeMarkerRef.current = null;
+      proximityMarkerRefs.current.forEach((mesh, i) => {
+        mesh.geometry.dispose();
+        proximityMarkerMatsRef.current[i]?.dispose();
+      });
+      proximityMarkerRefs.current = [];
+      proximityMarkerMatsRef.current = [];
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
@@ -487,6 +526,20 @@ export default function SimulatorCanvas({
     mesh.visible = true;
     mesh.position.set(placeMarkerPos.x, placeMarkerPos.z, placeMarkerPos.y);
   }, [placeMarkerPos]);
+
+  // Update proximity target markers
+  useEffect(() => {
+    proximityMarkerRefs.current.forEach((mesh, i) => {
+      const target = proximityActive ? proximityTargets[i] : undefined;
+      if (!target) {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      // Same coordinate mapping as targetMarker: Three.js(x,y,z) = FK(x,z,y)
+      mesh.position.set(target.x, target.z, target.y);
+    });
+  }, [proximityTargets, proximityActive]);
 
   // ── Multi-robot instance rendering ────────────────────────────
   useEffect(() => {
