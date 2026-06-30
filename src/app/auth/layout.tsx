@@ -1,0 +1,32 @@
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#0a0a0a",
+        padding: 20,
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 550,
+          background: "rgba(10,10,10,0.82)",
+          backdropFilter: "blur(20px)",
+          border: "1px solid rgba(127,119,221,0.25)",
+          borderRadius: 16,
+          padding: "40px 36px",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
