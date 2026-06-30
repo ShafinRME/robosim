@@ -325,7 +325,7 @@ export default function SidebarStrip({
         if (lastGroup !== null) {
           elements.push(
             <GroupDivider
-              key={`divider-${panel.group}`}
+              key={`divider-${panel.group}-${index}`}
               groupId={panel.group}
             />,
           );
