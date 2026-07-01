@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+  console.log("MIDDLEWARE HIT:", request.nextUrl.pathname);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,7 +27,101 @@ export async function updateSession(request: NextRequest) {
   );
 
   // IMPORTANT: refresh session — must run before any route logic
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // ── 1. Unauthenticated → redirect to login ──────────────────────────────
+  const protectedPaths = ["/dashboard", "/simulation", "/tutorials"];
+  const isProtectedPath = protectedPaths.some((path) =>
+    request.nextUrl.pathname.startsWith(path),
+  );
+
+  if (!user && isProtectedPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/login";
+    return NextResponse.redirect(url);
+  }
+
+  // ── 2. Authenticated on auth pages → redirect to dashboard ─────────────
+  const authPaths = ["/auth/login", "/auth/signup"];
+  const isAuthPath = authPaths.some((path) =>
+    request.nextUrl.pathname.startsWith(path),
+  );
+
+  if (user && isAuthPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url);
+  }
+
+  // ── 3. Cooldown enforcement for normal users on /simulation ────────────
+  if (user && request.nextUrl.pathname.startsWith("/simulation")) {
+    const role =
+      (user.user_metadata?.role as string) ??
+      (user.app_metadata?.role as string) ??
+      "normal";
+
+    if (role === "normal") {
+      // Check cooldown_until from session_limits via DB
+      const { createClient: createSupabaseClient } =
+        await import("@supabase/supabase-js");
+      const adminClient = createSupabaseClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SECRET_KEY!,
+      );
+
+      const { data: limits } = await adminClient
+        .from("session_limits")
+        .select("cooldown_until")
+        .eq("user_id", user.id)
+        .single();
+
+      if (limits?.cooldown_until) {
+        const cooldownEnd = new Date(limits.cooldown_until);
+        if (cooldownEnd > new Date()) {
+          const url = request.nextUrl.clone();
+          url.pathname = "/dashboard";
+          url.searchParams.set("cooldown", limits.cooldown_until);
+          return NextResponse.redirect(url);
+        }
+      }
+    }
+  }
+
+  // ── 4. Role-based access control ───────────────────────────────────────
+  if (user) {
+    // Read role from JWT metadata (set by Supabase Auth automatically)
+    // Falls back to 'normal' if not yet set
+    const role =
+      (user.user_metadata?.role as string) ??
+      (user.app_metadata?.role as string) ??
+      "normal";
+
+    // Admin-only routes
+    const adminPaths = ["/dashboard/admin"];
+    const isAdminPath = adminPaths.some((path) =>
+      request.nextUrl.pathname.startsWith(path),
+    );
+
+    if (isAdminPath && role !== "admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+
+    // Premium-only routes
+    const premiumPaths = ["/dashboard/premium", "/tutorials/advanced"];
+    const isPremiumPath = premiumPaths.some((path) =>
+      request.nextUrl.pathname.startsWith(path),
+    );
+
+    if (isPremiumPath && role !== "premium" && role !== "admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+  }
 
   return supabaseResponse;
 }
