@@ -6,9 +6,40 @@ import { cn } from "@/lib/utils";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "RoboSim — Browser-based Robot Arm Simulator",
+  metadataBase: new URL("https://robosim.vercel.app"),
+  title: {
+    default: "RoboSim — Browser-Based Robot Arm Simulator",
+    template: "%s | RoboSim",
+  },
   description:
-    "Free interactive 6-DOF robot arm simulator with forward and inverse kinematics. Built with Three.js and Next.js.",
+    "Free interactive 6-DOF robot arm simulator with forward/inverse kinematics, real-time dynamics, sensor simulation, and 10 guided tutorials. No installation required.",
+  keywords: [
+    "robot arm simulator",
+    "inverse kinematics",
+    "forward kinematics",
+    "robotics education",
+    "DH parameters",
+    "ROS2 simulator",
+    "robot kinematics tutorial",
+    "Three.js robotics",
+  ],
+  authors: [{ name: "Md. Shafin Ahmed" }],
+  icons: {
+    icon: "/favicon.ico",
+  },
+  openGraph: {
+    title: "RoboSim — Browser-Based Robot Arm Simulator",
+    description:
+      "Free interactive 6-DOF robot arm simulator with forward/inverse kinematics, real-time dynamics, and guided tutorials.",
+    type: "website",
+    siteName: "RoboSim",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RoboSim — Browser-Based Robot Arm Simulator",
+    description:
+      "Free interactive 6-DOF robot arm simulator. No installation required.",
+  },
 };
 
 export default function RootLayout({
