@@ -2,6 +2,7 @@ import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import Features from "@/components/landing/Features";
 import Reviews from "@/components/landing/Reviews";
+import BenchmarkShowcase from "@/components/landing/BenchmarkShowcase";
 import FeedbackForm from "@/components/landing/FeedbackForm";
 import Footer from "@/components/landing/Footer";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +43,10 @@ export default async function LandingPage() {
         {/* Features — 20+ panels showcase */}
         <Features />
 
-        {/* Tutorials preview — Day 43 */}
+        {/* Benchmark showcase — Day 43 */}
+        <BenchmarkShowcase />
+
+        {/* Tutorials preview — Day 41 */}
         <section
           id="tutorials"
           style={{

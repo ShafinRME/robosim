@@ -104,6 +104,7 @@ export default async function Navbar() {
       >
         {[
           { label: "Features", href: "/#features" },
+          { label: "Benchmark", href: "/#benchmark" },
           { label: "Tutorials", href: "/#tutorials" },
           { label: "Pricing", href: "/#pricing" },
           { label: "Research", href: "/#research" },
