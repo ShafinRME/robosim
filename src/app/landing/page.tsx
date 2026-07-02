@@ -1,9 +1,29 @@
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import Features from "@/components/landing/Features";
+import Reviews from "@/components/landing/Reviews";
+import FeedbackForm from "@/components/landing/FeedbackForm";
 import Footer from "@/components/landing/Footer";
+import { createClient } from "@/lib/supabase/server";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let defaultName = "";
+  const defaultEmail = user?.email ?? "";
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("first_name, last_name")
+      .eq("id", user.id)
+      .single();
+    if (profile)
+      defaultName = `${profile.first_name} ${profile.last_name}`.trim();
+  }
+
   return (
     <div
       style={{
@@ -443,54 +463,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Reviews placeholder — Day 44 */}
-        <section
-          id="reviews"
-          style={{
-            padding: "120px 6vw",
-            background: "#0a0a0a",
-            borderTop: "1px solid rgba(255,255,255,0.05)",
-          }}
-        >
-          <div style={{ textAlign: "center" }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "5px 14px",
-                borderRadius: 999,
-                background: "rgba(127,119,221,0.1)",
-                border: "1px solid rgba(127,119,221,0.25)",
-                marginBottom: 20,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "#7F77DD",
-                  letterSpacing: 1.5,
-                  textTransform: "uppercase",
-                }}
-              >
-                Reviews — Coming Day 44
-              </span>
-            </div>
-            <h2
-              style={{
-                fontSize: "clamp(24px, 3vw, 40px)",
-                fontWeight: 800,
-                color: "rgba(255,255,255,0.2)",
-                letterSpacing: -1,
-              }}
-            >
-              What Researchers &amp; Students Say
-            </h2>
-          </div>
-        </section>
+        {/* Reviews */}
+        <Reviews />
 
-        {/* Feedback placeholder — Day 44 */}
+        {/* Feedback */}
         <section
           id="feedback"
           style={{
@@ -499,7 +475,7 @@ export default function LandingPage() {
             borderTop: "1px solid rgba(255,255,255,0.05)",
           }}
         >
-          <div style={{ textAlign: "center" }}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
             <div
               style={{
                 display: "inline-flex",
@@ -521,20 +497,21 @@ export default function LandingPage() {
                   textTransform: "uppercase",
                 }}
               >
-                Feedback — Coming Day 44
+                We`&apos;`re Listening
               </span>
             </div>
             <h2
               style={{
                 fontSize: "clamp(24px, 3vw, 40px)",
                 fontWeight: 800,
-                color: "rgba(255,255,255,0.2)",
+                color: "#fff",
                 letterSpacing: -1,
               }}
             >
               Share Your Thoughts
             </h2>
           </div>
+          <FeedbackForm defaultName={defaultName} defaultEmail={defaultEmail} />
         </section>
       </main>
 
