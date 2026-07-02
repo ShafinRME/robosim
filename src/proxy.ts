@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/landing",
     "/dashboard/:path*",
     "/simulation/:path*",
     "/tutorials/:path*",

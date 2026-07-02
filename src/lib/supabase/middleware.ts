@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
-  console.log("MIDDLEWARE HIT:", request.nextUrl.pathname);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -43,7 +42,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // ── 2. Authenticated on auth pages → redirect to dashboard ─────────────
+  // ── 2. Root → always redirect to /landing ──────────────────────────────
+  if (request.nextUrl.pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/landing";
+    return NextResponse.redirect(url);
+  }
+
+  // ── 3. Authenticated on auth pages → redirect to landing ───────────────
   const authPaths = ["/auth/login", "/auth/signup"];
   const isAuthPath = authPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path),
@@ -51,11 +57,11 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthPath) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = "/landing";
     return NextResponse.redirect(url);
   }
 
-  // ── 3. Cooldown enforcement for normal users on /simulation ────────────
+  // ── 4. Cooldown enforcement for normal users on /simulation ────────────
   if (user && request.nextUrl.pathname.startsWith("/simulation")) {
     const role =
       (user.user_metadata?.role as string) ??
@@ -89,7 +95,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // ── 4. Role-based access control ───────────────────────────────────────
+  // ── 5. Role-based access control ───────────────────────────────────────
   if (user) {
     // Read role from JWT metadata (set by Supabase Auth automatically)
     // Falls back to 'normal' if not yet set
