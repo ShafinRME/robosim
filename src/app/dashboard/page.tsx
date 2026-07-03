@@ -16,6 +16,11 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
+  // Premium/admin users get their own dashboard — this page is free-tier only.
+  if (data.profile.role === "premium") {
+    redirect("/dashboard/premium");
+  }
+
   return (
     <div>
       <h1

@@ -126,6 +126,102 @@ export async function endSessionAction(): Promise<{
   return { success: true };
 }
 
+// ── Start session for premium/admin — no limits, just logging ─────────────────
+export async function startUnlimitedSessionAction(): Promise<{
+  success: boolean;
+  sessionId?: string;
+  error?: string;
+}> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  const { data, error } = await supabase
+    .from("simulation_sessions")
+    .insert({
+      user_id: user.id,
+      started_at: new Date().toISOString(),
+      robot_used: "ur5",
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { success: false, error: "Could not start session" };
+  }
+
+  return { success: true, sessionId: data.id };
+}
+
+// ── Heartbeat: keep duration_minutes reasonably fresh for premium sessions ────
+export async function heartbeatSessionAction(sessionId: string): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  const { data: session } = await supabase
+    .from("simulation_sessions")
+    .select("started_at")
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!session) return;
+
+  const durationMinutes = Math.floor(
+    (Date.now() - new Date(session.started_at).getTime()) / 60000,
+  );
+
+  await supabase
+    .from("simulation_sessions")
+    .update({ duration_minutes: durationMinutes })
+    .eq("id", sessionId)
+    .eq("user_id", user.id);
+}
+
+// ── End unlimited session (called when leaving simulator) ─────────────────────
+export async function endUnlimitedSessionAction(
+  sessionId: string,
+): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  const { data: session } = await supabase
+    .from("simulation_sessions")
+    .select("started_at")
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!session) return;
+
+  const durationMinutes = Math.floor(
+    (Date.now() - new Date(session.started_at).getTime()) / 60000,
+  );
+
+  await supabase
+    .from("simulation_sessions")
+    .update({
+      ended_at: new Date().toISOString(),
+      duration_minutes: durationMinutes,
+    })
+    .eq("id", sessionId)
+    .eq("user_id", user.id);
+}
+
 // ── Check session status on page load ─────────────────────────────────────────
 export async function checkSessionStatusAction(): Promise<{
   success: boolean;

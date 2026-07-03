@@ -63,10 +63,13 @@ export async function updateSession(request: NextRequest) {
 
   // ── 4. Cooldown enforcement for normal users on /simulation ────────────
   if (user && request.nextUrl.pathname.startsWith("/simulation")) {
-    const role =
-      (user.user_metadata?.role as string) ??
-      (user.app_metadata?.role as string) ??
-      "normal";
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    const role = profileRow?.role ?? "normal";
 
     if (role === "normal") {
       // Check cooldown_until from session_limits via DB
@@ -97,12 +100,18 @@ export async function updateSession(request: NextRequest) {
 
   // ── 5. Role-based access control ───────────────────────────────────────
   if (user) {
-    // Read role from JWT metadata (set by Supabase Auth automatically)
-    // Falls back to 'normal' if not yet set
-    const role =
-      (user.user_metadata?.role as string) ??
-      (user.app_metadata?.role as string) ??
-      "normal";
+    // Read role from the profiles table directly — the JWT's user_metadata
+    // is NOT automatically synced when profiles.role changes (e.g. via
+    // admin action or SQL), so trusting it here caused real bugs
+    // (redirect loops between page-level and middleware role checks).
+    // The DB is the single source of truth for role, always.
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    const role = profileRow?.role ?? "normal";
 
     // Admin-only routes
     const adminPaths = ["/dashboard/admin"];

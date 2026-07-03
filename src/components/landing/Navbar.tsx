@@ -179,9 +179,9 @@ export default async function Navbar() {
               Hi, {firstName ?? "there"}
             </span>
 
-            {/* Dashboard link */}
+            {/* Dashboard link — routes premium/admin to their dashboard */}
             <Link
-              href="/dashboard"
+              href={role === "premium" ? "/dashboard/premium" : "/dashboard"}
               style={{
                 padding: "8px 18px",
                 borderRadius: 8,

@@ -8,6 +8,7 @@ import {
   endSessionAction,
   checkSessionStatusAction,
 } from "@/app/actions/session";
+import UnlimitedSessionTracker from "./UnlimitedSessionTracker";
 
 const BLINK_THRESHOLD_SECONDS = 3 * 60; // 3 minutes
 
@@ -30,7 +31,7 @@ export default function DashboardTimerBadge() {
       if (!res.success) return;
       setRole(res.role);
 
-      if (res.role !== "normal") return;
+      if (res.role !== "normal") return; // premium/admin: no timer to restore
 
       if (res.cooldownUntil) {
         router.push("/dashboard");
@@ -44,6 +45,8 @@ export default function DashboardTimerBadge() {
           sessionStart: res.sessionStart,
         });
       } else {
+        // No active session recorded — shouldn't happen since middleware
+        // requires an active session to reach /simulation, but fail safe.
         router.push("/dashboard");
       }
     });
@@ -151,6 +154,10 @@ export default function DashboardTimerBadge() {
             </div>
           )}
       </div>
+
+      {role === "premium" || role === "admin" ? (
+        <UnlimitedSessionTracker />
+      ) : null}
 
       {showExpiredOverlay && (
         <div
