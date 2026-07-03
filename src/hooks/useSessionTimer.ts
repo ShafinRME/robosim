@@ -154,9 +154,81 @@ export function useSessionTimer({
     });
   }, [clearTimer]);
 
+  // ── Resume an in-progress session at its correct remaining time ───────────
+  const resumeSession = useCallback(
+    (sessionStart: Date) => {
+      if (role !== "normal") return;
+      clearTimer();
+
+      const elapsedSeconds = Math.floor(
+        (Date.now() - sessionStart.getTime()) / 1000,
+      );
+      const remaining = Math.max(0, SESSION_DURATION_SECONDS - elapsedSeconds);
+
+      if (remaining <= 0) {
+        // Session already expired server-side but wasn't closed out yet —
+        // treat as expired so onExpire fires and cooldown starts correctly.
+        onExpireRef.current?.();
+        const cooldownEndsAt = new Date(
+          Date.now() + COOLDOWN_DURATION_SECONDS * 1000,
+        );
+        setState({
+          status: "expired",
+          secondsRemaining: 0,
+          cooldownEndsAt,
+          cooldownSecondsRemaining: COOLDOWN_DURATION_SECONDS,
+        });
+        return;
+      }
+
+      setState({
+        status: remaining <= EXPIRING_THRESHOLD_SECONDS ? "expiring" : "active",
+        secondsRemaining: remaining,
+        cooldownEndsAt: null,
+        cooldownSecondsRemaining: 0,
+      });
+
+      intervalRef.current = setInterval(() => {
+        setState((prev) => {
+          if (prev.status !== "active" && prev.status !== "expiring")
+            return prev;
+
+          const next = prev.secondsRemaining - 1;
+
+          if (next <= 0) {
+            clearInterval(intervalRef.current!);
+            intervalRef.current = null;
+            onExpireRef.current?.();
+
+            const cooldownEndsAt = new Date(
+              Date.now() + COOLDOWN_DURATION_SECONDS * 1000,
+            );
+            return {
+              status: "expired",
+              secondsRemaining: 0,
+              cooldownEndsAt,
+              cooldownSecondsRemaining: COOLDOWN_DURATION_SECONDS,
+            };
+          }
+
+          return {
+            ...prev,
+            status: next <= EXPIRING_THRESHOLD_SECONDS ? "expiring" : "active",
+            secondsRemaining: next,
+          };
+        });
+      }, 1000);
+    },
+    [role, clearTimer],
+  );
+
   // ── Restore from server state (on page load) ──────────────────────────────
   const restoreFromServer = useCallback(
-    (data: { cooldownUntil: string | null; sessionActive: boolean }) => {
+    (data: {
+      cooldownUntil: string | null;
+      sessionActive: boolean;
+      sessionStart: string | null;
+    }) => {
       if (role !== "normal") return;
 
       if (data.cooldownUntil) {
@@ -167,11 +239,11 @@ export function useSessionTimer({
         }
       }
 
-      if (data.sessionActive) {
-        startSession();
+      if (data.sessionActive && data.sessionStart) {
+        resumeSession(new Date(data.sessionStart));
       }
     },
-    [role, startCooldown, startSession],
+    [role, startCooldown, resumeSession],
   );
 
   // ── Cleanup on unmount ────────────────────────────────────────────────────
@@ -194,6 +266,7 @@ export function useSessionTimer({
     startSession,
     endSession,
     startCooldown,
+    resumeSession,
     restoreFromServer,
     sessionFormatted,
     cooldownFormatted,
