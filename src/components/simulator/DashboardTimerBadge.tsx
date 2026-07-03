@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useSessionTimer } from "@/hooks/useSessionTimer";
+import {
+  endSessionAction,
+  checkSessionStatusAction,
+} from "@/app/actions/session";
+
+const BLINK_THRESHOLD_SECONDS = 3 * 60; // 3 minutes
+
+export default function DashboardTimerBadge() {
+  const router = useRouter();
+  const [role, setRole] = useState<"normal" | "premium" | "admin" | null>(null);
+  const [showExpiredOverlay, setShowExpiredOverlay] = useState(false);
+
+  const timer = useSessionTimer({
+    role: role ?? "normal",
+    onExpire: () => {
+      endSessionAction();
+      setShowExpiredOverlay(true);
+      setTimeout(() => router.push("/dashboard"), 2500);
+    },
+  });
+
+  useEffect(() => {
+    checkSessionStatusAction().then((res) => {
+      if (!res.success) return;
+      setRole(res.role);
+
+      if (res.role !== "normal") return;
+
+      if (res.cooldownUntil) {
+        router.push("/dashboard");
+        return;
+      }
+
+      if (res.sessionActive) {
+        timer.restoreFromServer({
+          cooldownUntil: res.cooldownUntil,
+          sessionActive: res.sessionActive,
+          sessionStart: res.sessionStart,
+        });
+      } else {
+        router.push("/dashboard");
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const isUrgent =
+    role === "normal" &&
+    (timer.status === "active" || timer.status === "expiring") &&
+    timer.secondsRemaining <= BLINK_THRESHOLD_SECONDS;
+
+  return (
+    <>
+      <style>{`
+        @keyframes timerBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.35; }
+        }
+      `}</style>
+
+      <div
+        style={{
+          position: "absolute",
+          top: "20px",
+          left: "20px",
+          zIndex: 11,
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+        }}
+      >
+        <Link
+          href="/dashboard"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "7px",
+            padding: "6px 12px",
+            borderRadius: "10px",
+            background: "rgba(10,10,10,0.82)",
+            backdropFilter: "blur(20px)",
+            border: "1px solid rgba(127,119,221,0.25)",
+            textDecoration: "none",
+          }}
+          title="Back to Dashboard"
+        >
+          <div
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 6,
+              background: "linear-gradient(135deg, #7F77DD, #378ADD)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 12,
+            }}
+          >
+            🦾
+          </div>
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: "#fff",
+              letterSpacing: -0.3,
+            }}
+          >
+            Dashboard
+          </span>
+        </Link>
+
+        {/* Live session timer — normal role only */}
+        {role === "normal" &&
+          (timer.status === "active" || timer.status === "expiring") && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                background: isUrgent
+                  ? "rgba(239,68,68,0.12)"
+                  : "rgba(127,119,221,0.08)",
+                border: `1px solid ${
+                  isUrgent ? "rgba(239,68,68,0.4)" : "rgba(127,119,221,0.25)"
+                }`,
+                animation: isUrgent
+                  ? "timerBlink 1s ease-in-out infinite"
+                  : "none",
+              }}
+            >
+              <span style={{ fontSize: 12 }}>{isUrgent ? "🔴" : "⏱"}</span>
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  fontVariantNumeric: "tabular-nums",
+                  color: isUrgent ? "#EF4444" : "rgba(255,255,255,0.75)",
+                }}
+              >
+                {timer.sessionFormatted}
+              </span>
+            </div>
+          )}
+      </div>
+
+      {showExpiredOverlay && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 10000,
+            background: "rgba(10,10,10,0.92)",
+            backdropFilter: "blur(20px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "column",
+            gap: 16,
+          }}
+        >
+          <div style={{ fontSize: 40 }}>⏱</div>
+          <h2
+            style={{ fontSize: 22, fontWeight: 800, color: "#fff", margin: 0 }}
+          >
+            Session Time Expired
+          </h2>
+          <p
+            style={{
+              fontSize: 14,
+              color: "rgba(255,255,255,0.5)",
+              textAlign: "center",
+              maxWidth: 320,
+            }}
+          >
+            Your 45-minutes session has ended. You`&apos;`ll enter a 6-hour
+            cooldown before your next session.
+          </p>
+          <p style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+            Redirecting to dashboard...
+          </p>
+        </div>
+      )}
+    </>
+  );
+}

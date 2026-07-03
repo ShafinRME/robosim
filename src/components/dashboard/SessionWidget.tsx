@@ -257,7 +257,7 @@ export default function SessionWidget({
           marginBottom: 16,
         }}
       >
-        You have 30 minutes per session, with a 6-hour cooldown between
+        You have 45 minutes per session, with a 6-hour cooldown between
         sessions.
       </p>
 

@@ -131,6 +131,7 @@ export async function checkSessionStatusAction(): Promise<{
   success: boolean;
   cooldownUntil: string | null;
   sessionActive: boolean;
+  sessionStart: string | null;
   role: "normal" | "premium" | "admin";
   error?: string;
 }> {
@@ -146,6 +147,7 @@ export async function checkSessionStatusAction(): Promise<{
       error: "Not authenticated",
       cooldownUntil: null,
       sessionActive: false,
+      sessionStart: null,
       role: "normal",
     };
   }
@@ -165,6 +167,7 @@ export async function checkSessionStatusAction(): Promise<{
       success: true,
       cooldownUntil: null,
       sessionActive: false,
+      sessionStart: null,
       role,
     };
   }
@@ -181,6 +184,7 @@ export async function checkSessionStatusAction(): Promise<{
       success: true,
       cooldownUntil: null,
       sessionActive: false,
+      sessionStart: null,
       role,
     };
   }
@@ -195,6 +199,7 @@ export async function checkSessionStatusAction(): Promise<{
     success: true,
     cooldownUntil: inCooldown ? limits.cooldown_until : null,
     sessionActive,
+    sessionStart: sessionActive ? limits.session_start : null,
     role,
   };
 }

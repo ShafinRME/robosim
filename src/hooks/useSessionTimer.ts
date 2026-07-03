@@ -17,7 +17,7 @@ export interface SessionTimerState {
   cooldownSecondsRemaining: number;
 }
 
-const SESSION_DURATION_SECONDS = 30 * 60; // 30 minutes
+const SESSION_DURATION_SECONDS = 45 * 60; // 45 minutes
 const COOLDOWN_DURATION_SECONDS = 6 * 60 * 60; // 6 hours
 const EXPIRING_THRESHOLD_SECONDS = 5 * 60; // warn at 5 min left
 

@@ -300,7 +300,7 @@ export default async function LandingPage() {
                 forever
               </div>
               {[
-                "30-min simulation sessions",
+                "45-min simulation sessions",
                 "6-hour cooldown",
                 "Tutorials 1–5",
                 "All simulator panels",

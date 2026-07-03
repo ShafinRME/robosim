@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { RobotConfig } from "@/types/robot";
+import DashboardTimerBadge from "@/components/simulator/DashboardTimerBadge";
 
 interface JointControlPanelProps {
   config: RobotConfig;
@@ -31,50 +32,7 @@ export default function JointControlPanel({
 
   return (
     <>
-      <a
-        href="/landing"
-        style={{
-          position: "absolute",
-          top: "20px",
-          left: "20px",
-          zIndex: 11,
-          display: "flex",
-          alignItems: "center",
-          gap: "7px",
-          padding: "6px 12px",
-          borderRadius: "10px",
-          background: "rgba(10,10,10,0.82)",
-          backdropFilter: "blur(20px)",
-          border: "1px solid rgba(127,119,221,0.25)",
-          textDecoration: "none",
-        }}
-        title="Back to Landing Page"
-      >
-        <div
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: 6,
-            background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 12,
-          }}
-        >
-          🦾
-        </div>
-        <span
-          style={{
-            fontSize: 13,
-            fontWeight: 700,
-            color: "#fff",
-            letterSpacing: -0.3,
-          }}
-        >
-          RoboSim
-        </span>
-      </a>
+      <DashboardTimerBadge />
 
       <motion.div
         initial={{ x: -100, opacity: 0 }}

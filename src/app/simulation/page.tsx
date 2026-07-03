@@ -59,7 +59,6 @@ import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
 import { RobotConfig } from "@/types/robot";
 import { UR5 } from "@/config/robots";
 import { DHRobotArm } from "@/lib/dhGeometry";
-import Link from "next/link";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
