@@ -20,6 +20,9 @@ export default async function DashboardPage() {
   if (data.profile.role === "premium") {
     redirect("/dashboard/premium");
   }
+  if (data.profile.role === "admin") {
+    redirect("/dashboard/admin");
+  }
 
   return (
     <div>

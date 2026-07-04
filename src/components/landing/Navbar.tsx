@@ -181,7 +181,13 @@ export default async function Navbar() {
 
             {/* Dashboard link — routes premium/admin to their dashboard */}
             <Link
-              href={role === "premium" ? "/dashboard/premium" : "/dashboard"}
+              href={
+                role === "admin"
+                  ? "/dashboard/admin"
+                  : role === "premium"
+                    ? "/dashboard/premium"
+                    : "/dashboard"
+              }
               style={{
                 padding: "8px 18px",
                 borderRadius: 8,
