@@ -277,6 +277,182 @@ export async function getAdminAnalytics(): Promise<{
   };
 }
 
+// ── Content moderation: reviews ────────────────────────────────────────────
+
+export interface PendingReviewRow {
+  id: string;
+  rating: number;
+  text: string | null;
+  created_at: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+export async function getPendingReviews(): Promise<{
+  authorized: boolean;
+  reviews?: PendingReviewRow[];
+  error?: string;
+}> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { authorized: false, error };
+
+  const admin = getServiceClient();
+
+  interface ReviewJoinRow {
+    id: string;
+    rating: number;
+    text: string | null;
+    created_at: string;
+    profiles: { first_name: string; last_name: string; email: string } | null;
+  }
+
+  const { data } = await admin
+    .from("reviews")
+    .select(
+      "id, rating, text, created_at, profiles ( first_name, last_name, email )",
+    )
+    .eq("is_approved", false)
+    .order("created_at", { ascending: false });
+
+  const reviews: PendingReviewRow[] = (
+    (data ?? []) as unknown as ReviewJoinRow[]
+  ).map((r) => ({
+    id: r.id,
+    rating: r.rating,
+    text: r.text,
+    created_at: r.created_at,
+    first_name: r.profiles?.first_name ?? "Unknown",
+    last_name: r.profiles?.last_name ?? "",
+    email: r.profiles?.email ?? "",
+  }));
+
+  return { authorized: true, reviews };
+}
+
+export async function moderateReview(
+  reviewId: string,
+  action: "approve" | "reject",
+): Promise<{ success: boolean; error?: string }> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { success: false, error };
+
+  const admin = getServiceClient();
+
+  if (action === "approve") {
+    const { error: updateError } = await admin
+      .from("reviews")
+      .update({ is_approved: true })
+      .eq("id", reviewId);
+
+    if (updateError)
+      return { success: false, error: "Failed to approve review" };
+  } else {
+    // Reject = delete outright. A spam/inappropriate review shouldn't
+    // linger in the table as "rejected forever" — cleaner to remove it.
+    const { error: deleteError } = await admin
+      .from("reviews")
+      .delete()
+      .eq("id", reviewId);
+
+    if (deleteError)
+      return { success: false, error: "Failed to reject review" };
+  }
+
+  return { success: true };
+}
+
+// ── Feedback inbox ──────────────────────────────────────────────────────────
+
+export interface FeedbackRow {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  category: "bug" | "feature" | "general";
+  created_at: string;
+  user_id: string | null;
+}
+
+export async function getFeedbackInbox(
+  category?: "bug" | "feature" | "general" | "all",
+): Promise<{
+  authorized: boolean;
+  feedback?: FeedbackRow[];
+  error?: string;
+}> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { authorized: false, error };
+
+  const admin = getServiceClient();
+
+  let query = admin
+    .from("feedback")
+    .select("id, name, email, message, category, created_at, user_id")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (category && category !== "all") {
+    query = query.eq("category", category);
+  }
+
+  const { data } = await query;
+
+  return { authorized: true, feedback: data ?? [] };
+}
+
+// ── Email announcements (UI ready now, Resend wiring in Day 54) ──────────────
+
+export async function getRecipientCount(
+  audience: "all" | "normal" | "premium",
+): Promise<{ authorized: boolean; count?: number; error?: string }> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { authorized: false, error };
+
+  const admin = getServiceClient();
+
+  let query = admin
+    .from("profiles")
+    .select("id", { count: "exact", head: true });
+  if (audience !== "all") {
+    query = query.eq("role", audience);
+  }
+
+  const { count } = await query;
+  return { authorized: true, count: count ?? 0 };
+}
+
+export async function sendAnnouncement(
+  subject: string,
+  body: string,
+  audience: "all" | "normal" | "premium",
+): Promise<{ success: boolean; error?: string }> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { success: false, error };
+
+  if (!subject.trim() || subject.length > 200) {
+    return { success: false, error: "Subject must be 1-200 characters" };
+  }
+  if (!body.trim() || body.length > 5000) {
+    return { success: false, error: "Message must be 1-5000 characters" };
+  }
+
+  // 🚧 Placeholder — actual sending via Resend.com wired in Day 54.
+  // For now, this validates input and confirms the admin flow works,
+  // without silently pretending an email was sent when none was.
+  console.log("[ANNOUNCEMENT — NOT YET SENT]", {
+    subject,
+    audience,
+    recipientPreview: body.slice(0, 100),
+  });
+
+  return {
+    success: false,
+    error:
+      "Email sending isn't wired up yet — this arrives in Day 54 (Resend.com integration). Your draft was validated successfully.",
+  };
+}
+
 export async function updateUserRole(
   targetUserId: string,
   newRole: "normal" | "premium" | "admin",

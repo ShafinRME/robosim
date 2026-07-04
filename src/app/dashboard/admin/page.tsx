@@ -7,6 +7,9 @@ import ActiveSessionsPanel from "@/components/admin/ActiveSessionsPanel";
 import SessionsTrendChart from "@/components/admin/SessionsTrendChart";
 import RoleDistributionChart from "@/components/admin/RoleDistributionChart";
 import TutorialCompletionChart from "@/components/admin/TutorialCompletionChart";
+import ReviewModerationPanel from "@/components/admin/ReviewModerationPanel";
+import FeedbackInboxPanel from "@/components/admin/FeedbackInboxPanel";
+import AnnouncementComposer from "@/components/admin/AnnouncementComposer";
 
 export default async function AdminDashboardPage() {
   const { authorized } = await requireAdmin();
@@ -59,6 +62,18 @@ export default async function AdminDashboardPage() {
 
       <div style={{ marginBottom: 32 }}>
         <ActiveSessionsPanel />
+      </div>
+
+      <div style={{ marginBottom: 32 }}>
+        <ReviewModerationPanel />
+      </div>
+
+      <div style={{ marginBottom: 32 }}>
+        <FeedbackInboxPanel />
+      </div>
+
+      <div style={{ marginBottom: 32 }}>
+        <AnnouncementComposer />
       </div>
 
       {analytics && (
