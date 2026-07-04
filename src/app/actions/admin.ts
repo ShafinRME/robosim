@@ -44,7 +44,8 @@ export async function getAdminOverview(): Promise<{
   ]);
 
   const totalRevenue = (payments ?? []).reduce(
-    (sum, p) => sum + (p.amount_bdt ?? 0),
+    (sum: number, p: { amount_bdt: number | null }) =>
+      sum + (p.amount_bdt ?? 0),
     0,
   );
 
@@ -175,6 +176,105 @@ export async function getActiveSessions(): Promise<{
   }));
 
   return { authorized: true, sessions };
+}
+
+// ── Analytics ───────────────────────────────────────────────────────────────
+
+export interface AnalyticsData {
+  sessionsPerDay: { date: string; count: number }[];
+  roleDistribution: { role: string; count: number }[];
+  tutorialCompletionRates: { tutorial: number; completions: number }[];
+  avgSessionDuration: number;
+}
+
+export async function getAdminAnalytics(): Promise<{
+  authorized: boolean;
+  data?: AnalyticsData;
+  error?: string;
+}> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { authorized: false, error };
+
+  const admin = getServiceClient();
+
+  const thirtyDaysAgo = new Date(
+    Date.now() - 30 * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  const [sessionsRes, profilesRes, tutorialRes] = await Promise.all([
+    admin
+      .from("simulation_sessions")
+      .select("started_at, duration_minutes")
+      .gte("started_at", thirtyDaysAgo),
+    admin.from("profiles").select("role"),
+    admin
+      .from("tutorial_progress")
+      .select("tutorial_number")
+      .not("completed_at", "is", null),
+  ]);
+
+  // ── Sessions per day (last 30 days) ────────────────────────────────────────
+  const dayBuckets = new Map<string, number>();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const key = d.toISOString().split("T")[0];
+    dayBuckets.set(key, 0);
+  }
+  (sessionsRes.data ?? []).forEach(
+    (s: { started_at: string; duration_minutes: number | null }) => {
+      const key = s.started_at.split("T")[0];
+      if (dayBuckets.has(key)) {
+        dayBuckets.set(key, (dayBuckets.get(key) ?? 0) + 1);
+      }
+    },
+  );
+  const sessionsPerDay = Array.from(dayBuckets.entries()).map(
+    ([date, count]) => ({ date, count }),
+  );
+
+  // ── Role distribution ───────────────────────────────────────────────────────
+  const roleCounts = new Map<string, number>();
+  (profilesRes.data ?? []).forEach((p: { role: string }) => {
+    roleCounts.set(p.role, (roleCounts.get(p.role) ?? 0) + 1);
+  });
+  const roleDistribution = Array.from(roleCounts.entries()).map(
+    ([role, count]) => ({ role, count }),
+  );
+
+  // ── Tutorial completion rates (1-10) ────────────────────────────────────────
+  const tutorialCounts = new Map<number, number>();
+  for (let i = 1; i <= 10; i++) tutorialCounts.set(i, 0);
+  (tutorialRes.data ?? []).forEach((t: { tutorial_number: number }) => {
+    tutorialCounts.set(
+      t.tutorial_number,
+      (tutorialCounts.get(t.tutorial_number) ?? 0) + 1,
+    );
+  });
+  const tutorialCompletionRates = Array.from(tutorialCounts.entries()).map(
+    ([tutorial, completions]) => ({ tutorial, completions }),
+  );
+
+  // ── Average session duration ─────────────────────────────────────────────────
+  const durations = (sessionsRes.data ?? [])
+    .map((s: { duration_minutes: number | null }) => s.duration_minutes)
+    .filter((d: number | null): d is number => d !== null);
+  const avgSessionDuration =
+    durations.length > 0
+      ? Math.round(
+          durations.reduce((a: number, b: number) => a + b, 0) /
+            durations.length,
+        )
+      : 0;
+
+  return {
+    authorized: true,
+    data: {
+      sessionsPerDay,
+      roleDistribution,
+      tutorialCompletionRates,
+      avgSessionDuration,
+    },
+  };
 }
 
 export async function updateUserRole(
