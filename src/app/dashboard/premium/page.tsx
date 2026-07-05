@@ -7,6 +7,7 @@ import PremiumUsageCard from "@/components/dashboard/PremiumUsageCard";
 import ResearchExportCard from "@/components/dashboard/ResearchExportCard";
 import BenchmarkHistoryCard from "@/components/dashboard/BenchmarkHistoryCard";
 import TutorialAchievementsCard from "@/components/dashboard/TutorialAchievementsCard";
+import PaymentHistoryCard from "@/components/dashboard/PaymentHistoryCard";
 
 export default async function PremiumDashboardPage() {
   const data = await getDashboardData();
@@ -96,6 +97,7 @@ export default async function PremiumDashboardPage() {
         <TutorialAchievementsCard tutorialProgress={data.tutorialProgress} />
         <ResearchExportCard />
         <BenchmarkHistoryCard benchmarkCount={premiumStats.benchmarkCount} />
+        <PaymentHistoryCard />
       </div>
     </div>
   );

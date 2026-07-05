@@ -97,3 +97,78 @@ export async function exportResearchData(): Promise<{
     data: JSON.stringify(exportBundle, null, 2),
   };
 }
+
+// ── Premium user payment history ─────────────────────────────────────────────
+export interface UserPaymentRow {
+  id: string;
+  amount_bdt: number;
+  premium_amount_bdt: number;
+  coffee_amount_bdt: number;
+  bkash_number: string;
+  transaction_id: string;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+}
+
+export interface MembershipInfo {
+  started_at: string;
+  expires_at: string;
+  is_active: boolean;
+  daysRemaining: number;
+}
+
+export async function getUserPaymentHistory(): Promise<{
+  success: boolean;
+  payments?: UserPaymentRow[];
+  membership?: MembershipInfo | null;
+  error?: string;
+}> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  const [paymentsRes, membershipRes] = await Promise.all([
+    supabase
+      .from("payments")
+      .select(
+        "id, amount_bdt, premium_amount_bdt, coffee_amount_bdt, bkash_number, transaction_id, status, rejection_reason, submitted_at, reviewed_at",
+      )
+      .eq("user_id", user.id)
+      .order("submitted_at", { ascending: false }),
+    supabase
+      .from("memberships")
+      .select("started_at, expires_at, is_active")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .single(),
+  ]);
+
+  let membership: MembershipInfo | null = null;
+  if (membershipRes.data) {
+    const expiresAt = new Date(membershipRes.data.expires_at);
+    const daysRemaining = Math.max(
+      0,
+      Math.ceil((expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
+    );
+    membership = {
+      started_at: membershipRes.data.started_at,
+      expires_at: membershipRes.data.expires_at,
+      is_active: membershipRes.data.is_active,
+      daysRemaining,
+    };
+  }
+
+  return {
+    success: true,
+    payments: paymentsRes.data ?? [],
+    membership,
+  };
+}

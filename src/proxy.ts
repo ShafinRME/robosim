@@ -14,5 +14,6 @@ export const config = {
     "/tutorials/:path*",
     "/auth/:path*",
     "/api/:path*",
+    "/payment/:path*",
   ],
 };

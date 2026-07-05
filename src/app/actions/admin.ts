@@ -492,3 +492,224 @@ export async function updateUserRole(
 
   return { success: true };
 }
+
+// ── Payment management ──────────────────────────────────────────────────────
+
+export interface PaymentRow {
+  id: string;
+  user_id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  amount_bdt: number;
+  premium_amount_bdt: number;
+  coffee_amount_bdt: number;
+  bkash_number: string;
+  transaction_id: string;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+}
+
+export interface PaymentSummary {
+  totalPremiumRevenue: number;
+  totalCoffeeRevenue: number;
+  pendingCount: number;
+}
+
+export async function getAdminPayments(
+  statusFilter: "pending" | "approved" | "rejected" | "all" = "pending",
+  page: number = 1,
+): Promise<{
+  authorized: boolean;
+  payments?: PaymentRow[];
+  totalCount?: number;
+  summary?: PaymentSummary;
+  error?: string;
+}> {
+  const { authorized, error } = await requireAdmin();
+  if (!authorized) return { authorized: false, error };
+
+  const admin = getServiceClient();
+
+  interface PaymentJoinRow {
+    id: string;
+    user_id: string;
+    amount_bdt: number;
+    premium_amount_bdt: number;
+    coffee_amount_bdt: number;
+    bkash_number: string;
+    transaction_id: string;
+    status: "pending" | "approved" | "rejected";
+    rejection_reason: string | null;
+    submitted_at: string;
+    reviewed_at: string | null;
+    profiles: {
+      first_name: string;
+      last_name: string;
+      email: string;
+    } | null;
+  }
+
+  const PAYMENTS_PER_PAGE = 20;
+
+  // Summary (all-time, not filtered)
+  const { data: allPayments } = await admin
+    .from("payments")
+    .select("premium_amount_bdt, coffee_amount_bdt, status");
+
+  const summary: PaymentSummary = {
+    totalPremiumRevenue: (allPayments ?? [])
+      .filter((p) => p.status === "approved")
+      .reduce((sum, p) => sum + (p.premium_amount_bdt ?? 0), 0),
+    totalCoffeeRevenue: (allPayments ?? [])
+      .filter((p) => p.status === "approved")
+      .reduce((sum, p) => sum + (p.coffee_amount_bdt ?? 0), 0),
+    pendingCount: (allPayments ?? []).filter((p) => p.status === "pending")
+      .length,
+  };
+
+  // Paginated payments list
+  let query = admin
+    .from("payments")
+    .select(
+      "id, user_id, amount_bdt, premium_amount_bdt, coffee_amount_bdt, bkash_number, transaction_id, status, rejection_reason, submitted_at, reviewed_at, profiles!payments_user_id_fkey ( first_name, last_name, email )",
+      { count: "exact" },
+    )
+    .order("submitted_at", { ascending: false });
+
+  if (statusFilter !== "all") {
+    query = query.eq("status", statusFilter);
+  }
+
+  const from = (page - 1) * PAYMENTS_PER_PAGE;
+  const to = from + PAYMENTS_PER_PAGE - 1;
+  query = query.range(from, to);
+
+  const { data, count } = await query;
+
+  const payments: PaymentRow[] = (
+    (data ?? []) as unknown as PaymentJoinRow[]
+  ).map((p) => ({
+    id: p.id,
+    user_id: p.user_id,
+    first_name: p.profiles?.first_name ?? "Unknown",
+    last_name: p.profiles?.last_name ?? "",
+    email: p.profiles?.email ?? "",
+    amount_bdt: p.amount_bdt,
+    premium_amount_bdt: p.premium_amount_bdt,
+    coffee_amount_bdt: p.coffee_amount_bdt,
+    bkash_number: p.bkash_number,
+    transaction_id: p.transaction_id,
+    status: p.status,
+    rejection_reason: p.rejection_reason,
+    submitted_at: p.submitted_at,
+    reviewed_at: p.reviewed_at,
+  }));
+
+  return { authorized: true, payments, totalCount: count ?? 0, summary };
+}
+
+export async function approvePayment(
+  paymentId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const { authorized, userId, error } = await requireAdmin();
+  if (!authorized) return { success: false, error };
+
+  const admin = getServiceClient();
+
+  // Fetch payment to get user_id and amounts
+  const { data: payment } = await admin
+    .from("payments")
+    .select("user_id, amount_bdt, status")
+    .eq("id", paymentId)
+    .single();
+
+  if (!payment) return { success: false, error: "Payment not found" };
+  if (payment.status !== "pending") {
+    return { success: false, error: "Payment is not in pending state" };
+  }
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+
+  // 1. Update payment status
+  const { error: paymentError } = await admin
+    .from("payments")
+    .update({
+      status: "approved",
+      reviewed_at: now.toISOString(),
+      reviewed_by: userId,
+    })
+    .eq("id", paymentId);
+
+  if (paymentError)
+    return { success: false, error: "Failed to approve payment" };
+
+  // 2. Upgrade user role to premium
+  const { error: profileError } = await admin
+    .from("profiles")
+    .update({ role: "premium", updated_at: now.toISOString() })
+    .eq("id", payment.user_id);
+
+  if (profileError)
+    return { success: false, error: "Failed to upgrade user role" };
+
+  // 3. Create membership record
+  const { error: membershipError } = await admin.from("memberships").insert({
+    user_id: payment.user_id,
+    plan: "student",
+    started_at: now.toISOString(),
+    expires_at: expiresAt.toISOString(),
+    is_active: true,
+    payment_reference: paymentId,
+  });
+
+  if (membershipError)
+    return { success: false, error: "Failed to create membership" };
+
+  return { success: true };
+}
+
+export async function rejectPayment(
+  paymentId: string,
+  reason: string,
+): Promise<{ success: boolean; error?: string }> {
+  const { authorized, userId, error } = await requireAdmin();
+  if (!authorized) return { success: false, error };
+
+  if (!reason.trim() || reason.length > 500) {
+    return {
+      success: false,
+      error: "Please provide a rejection reason (max 500 chars)",
+    };
+  }
+
+  const admin = getServiceClient();
+
+  const { data: payment } = await admin
+    .from("payments")
+    .select("status")
+    .eq("id", paymentId)
+    .single();
+
+  if (!payment) return { success: false, error: "Payment not found" };
+  if (payment.status !== "pending") {
+    return { success: false, error: "Payment is not in pending state" };
+  }
+
+  const { error: updateError } = await admin
+    .from("payments")
+    .update({
+      status: "rejected",
+      rejection_reason: reason.trim(),
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: userId,
+    })
+    .eq("id", paymentId);
+
+  if (updateError) return { success: false, error: "Failed to reject payment" };
+
+  return { success: true };
+}

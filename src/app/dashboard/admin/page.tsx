@@ -10,6 +10,7 @@ import TutorialCompletionChart from "@/components/admin/TutorialCompletionChart"
 import ReviewModerationPanel from "@/components/admin/ReviewModerationPanel";
 import FeedbackInboxPanel from "@/components/admin/FeedbackInboxPanel";
 import AnnouncementComposer from "@/components/admin/AnnouncementComposer";
+import PaymentManagementPanel from "@/components/admin/PaymentManagementPanel";
 
 export default async function AdminDashboardPage() {
   const { authorized } = await requireAdmin();
@@ -62,6 +63,10 @@ export default async function AdminDashboardPage() {
 
       <div style={{ marginBottom: 32 }}>
         <ActiveSessionsPanel />
+      </div>
+
+      <div style={{ marginBottom: 32 }}>
+        <PaymentManagementPanel />
       </div>
 
       <div style={{ marginBottom: 32 }}>

@@ -6,6 +6,7 @@ import BenchmarkShowcase from "@/components/landing/BenchmarkShowcase";
 import FeedbackForm from "@/components/landing/FeedbackForm";
 import Footer from "@/components/landing/Footer";
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 
 export default async function LandingPage() {
   const supabase = await createClient();
@@ -447,8 +448,10 @@ export default async function LandingPage() {
                 </div>
               ))}
 
-              <div
+              <Link
+                href="/payment"
                 style={{
+                  display: "block",
                   marginTop: 28,
                   padding: "12px 0",
                   borderRadius: 10,
@@ -459,10 +462,11 @@ export default async function LandingPage() {
                   textAlign: "center",
                   cursor: "pointer",
                   boxShadow: "0 0 24px rgba(127,119,221,0.35)",
+                  textDecoration: "none",
                 }}
               >
                 Upgrade to Premium
-              </div>
+              </Link>
             </div>
           </div>
         </section>

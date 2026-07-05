@@ -31,7 +31,12 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // ── 1. Unauthenticated → redirect to login ──────────────────────────────
-  const protectedPaths = ["/dashboard", "/simulation", "/tutorials"];
+  const protectedPaths = [
+    "/dashboard",
+    "/simulation",
+    "/tutorials",
+    "/payment",
+  ];
   const isProtectedPath = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path),
   );

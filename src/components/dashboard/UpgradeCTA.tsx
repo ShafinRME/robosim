@@ -47,7 +47,7 @@ export default function UpgradeCTA() {
         completion certificate — ৳300/month.
       </p>
       <Link
-        href="/landing#pricing"
+        href="/payment"
         style={{
           display: "inline-block",
           padding: "9px 20px",
