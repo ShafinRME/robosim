@@ -21,28 +21,43 @@ function formatDate(iso: string): string {
   });
 }
 
+const PER_PAGE = 15;
+
 export default function FeedbackInboxPanel() {
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<"all" | "bug" | "feature" | "general">(
     "all",
   );
   const [isPending, startTransition] = useTransition();
 
-  const load = (targetFilter: typeof filter) => {
+  const totalPages = Math.max(1, Math.ceil(totalCount / PER_PAGE));
+
+  const load = (targetPage: number, targetFilter: typeof filter) => {
     startTransition(async () => {
-      const res = await getFeedbackInbox(targetFilter);
-      if (res.authorized) setFeedback(res.feedback ?? []);
+      const res = await getFeedbackInbox(targetPage, targetFilter);
+      if (res.authorized) {
+        setFeedback(res.feedback ?? []);
+        setTotalCount(res.totalCount ?? 0);
+      }
     });
   };
 
   useEffect(() => {
-    load("all");
+    load(1, "all");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleFilterChange = (newFilter: typeof filter) => {
     setFilter(newFilter);
-    load(newFilter);
+    setPage(1);
+    load(1, newFilter);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    load(newPage, filter);
   };
 
   return (
@@ -102,15 +117,7 @@ export default function FeedbackInboxPanel() {
           No feedback in this category yet.
         </p>
       ) : (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 10,
-            maxHeight: 480,
-            overflowY: "auto",
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {feedback.map((f) => {
             const meta = CATEGORY_META[f.category];
             return (
@@ -188,6 +195,69 @@ export default function FeedbackInboxPanel() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalCount > 0 && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: 16,
+          }}
+        >
+          <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
+            {totalCount} total
+          </span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={() => handlePageChange(Math.max(1, page - 1))}
+              disabled={page === 1}
+              style={{
+                padding: "6px 12px",
+                borderRadius: 7,
+                border: "1px solid rgba(255,255,255,0.1)",
+                background: "transparent",
+                color:
+                  page === 1
+                    ? "rgba(255,255,255,0.2)"
+                    : "rgba(255,255,255,0.6)",
+                fontSize: 12,
+                cursor: page === 1 ? "not-allowed" : "pointer",
+              }}
+            >
+              ← Prev
+            </button>
+            <span
+              style={{
+                fontSize: 12,
+                color: "rgba(255,255,255,0.4)",
+                padding: "6px 4px",
+              }}
+            >
+              {page} / {totalPages}
+            </span>
+            <button
+              onClick={() => handlePageChange(Math.min(totalPages, page + 1))}
+              disabled={page >= totalPages}
+              style={{
+                padding: "6px 12px",
+                borderRadius: 7,
+                border: "1px solid rgba(255,255,255,0.1)",
+                background: "transparent",
+                color:
+                  page >= totalPages
+                    ? "rgba(255,255,255,0.2)"
+                    : "rgba(255,255,255,0.6)",
+                fontSize: 12,
+                cursor: page >= totalPages ? "not-allowed" : "pointer",
+              }}
+            >
+              Next →
+            </button>
+          </div>
         </div>
       )}
     </div>

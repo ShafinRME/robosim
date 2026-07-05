@@ -313,7 +313,8 @@ export async function getPendingReviews(): Promise<{
       "id, rating, text, created_at, profiles ( first_name, last_name, email )",
     )
     .eq("is_approved", false)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(50); // working queue — items leave once approved/rejected
 
   const reviews: PendingReviewRow[] = (
     (data ?? []) as unknown as ReviewJoinRow[]
@@ -374,11 +375,15 @@ export interface FeedbackRow {
   user_id: string | null;
 }
 
+const FEEDBACK_PER_PAGE = 15;
+
 export async function getFeedbackInbox(
+  page: number = 1,
   category?: "bug" | "feature" | "general" | "all",
 ): Promise<{
   authorized: boolean;
   feedback?: FeedbackRow[];
+  totalCount?: number;
   error?: string;
 }> {
   const { authorized, error } = await requireAdmin();
@@ -388,17 +393,22 @@ export async function getFeedbackInbox(
 
   let query = admin
     .from("feedback")
-    .select("id, name, email, message, category, created_at, user_id")
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .select("id, name, email, message, category, created_at, user_id", {
+      count: "exact",
+    })
+    .order("created_at", { ascending: false });
 
   if (category && category !== "all") {
     query = query.eq("category", category);
   }
 
-  const { data } = await query;
+  const from = (page - 1) * FEEDBACK_PER_PAGE;
+  const to = from + FEEDBACK_PER_PAGE - 1;
+  query = query.range(from, to);
 
-  return { authorized: true, feedback: data ?? [] };
+  const { data, count } = await query;
+
+  return { authorized: true, feedback: data ?? [], totalCount: count ?? 0 };
 }
 
 // ── Email announcements (UI ready now, Resend wiring in Day 54) ──────────────
