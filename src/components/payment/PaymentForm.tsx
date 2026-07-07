@@ -407,7 +407,7 @@ export default function PaymentForm({
         />
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: 11, color: "#555", marginBottom: 4 }}>
-            bKash Personal Number
+            Pay to this number via bKash Personal/Agent app
           </div>
           <div
             style={{

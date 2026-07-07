@@ -103,13 +103,8 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // ── 5. Role-based access control ───────────────────────────────────────
+  // ── 5. Role-based access control + membership expiry ───────────────────
   if (user) {
-    // Read role from the profiles table directly — the JWT's user_metadata
-    // is NOT automatically synced when profiles.role changes (e.g. via
-    // admin action or SQL), so trusting it here caused real bugs
-    // (redirect loops between page-level and middleware role checks).
-    // The DB is the single source of truth for role, always.
     const { data: profileRow } = await supabase
       .from("profiles")
       .select("role")
@@ -140,6 +135,60 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);
+    }
+
+    // ── Membership expiry check for premium users ─────────────────────────
+    // Only run on premium-sensitive routes to avoid a DB round-trip on
+    // every single request (e.g. static assets, landing page, etc.)
+    const expiryCheckPaths = [
+      "/dashboard/premium",
+      "/simulation",
+      "/tutorials",
+    ];
+    const needsExpiryCheck = expiryCheckPaths.some((path) =>
+      request.nextUrl.pathname.startsWith(path),
+    );
+
+    if (role === "premium" && needsExpiryCheck) {
+      const { data: membership } = await supabase
+        .from("memberships")
+        .select("expires_at, is_active")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .order("expires_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      const isExpired =
+        !membership || new Date(membership.expires_at) <= new Date();
+
+      if (isExpired) {
+        // Downgrade role via service client — can't use cookie-scoped
+        // client here since we're writing another user's profile.role
+        const { createClient: createServiceClient } =
+          await import("@supabase/supabase-js");
+        const adminClient = createServiceClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.SUPABASE_SECRET_KEY!,
+        );
+
+        await Promise.all([
+          adminClient
+            .from("profiles")
+            .update({ role: "normal", updated_at: new Date().toISOString() })
+            .eq("id", user.id),
+          adminClient
+            .from("memberships")
+            .update({ is_active: false })
+            .eq("user_id", user.id)
+            .eq("is_active", true),
+        ]);
+
+        const url = request.nextUrl.clone();
+        url.pathname = "/dashboard";
+        url.searchParams.set("expired", "true");
+        return NextResponse.redirect(url);
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getDashboardData } from "@/app/actions/dashboard";
 import { getPremiumStats } from "@/app/actions/premium";
+import { checkMembershipExpiry } from "@/app/actions/membership";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 import PremiumUsageCard from "@/components/dashboard/PremiumUsageCard";
 import ResearchExportCard from "@/components/dashboard/ResearchExportCard";
@@ -21,6 +22,12 @@ export default async function PremiumDashboardPage() {
   }
   if (data.profile.role !== "premium" && data.profile.role !== "admin") {
     redirect("/dashboard");
+  }
+
+  // Check membership expiry — downgrade if expired
+  const expiryCheck = await checkMembershipExpiry();
+  if (expiryCheck.wasDowngraded) {
+    redirect("/dashboard?expired=true");
   }
 
   const premiumStats = await getPremiumStats();
