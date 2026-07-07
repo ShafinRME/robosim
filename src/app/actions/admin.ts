@@ -632,7 +632,37 @@ export async function approvePayment(
   }
 
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+
+  // Renewal stacking: if the user has an existing membership that's still
+  // active, the new 30 days is added on top of their current expiry instead
+  // of resetting from now — so early/on-time renewal never costs paid days.
+  // If their membership has already lapsed, we anchor to now() instead —
+  // stacking from a stale past expires_at would otherwise let a late-approved
+  // renewal land in the past.
+  const { data: existingActiveMembership } = await admin
+    .from("memberships")
+    .select("id, expires_at")
+    .eq("user_id", payment.user_id)
+    .eq("is_active", true)
+    .order("expires_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  const existingExpiresAt = existingActiveMembership?.expires_at
+    ? new Date(existingActiveMembership.expires_at)
+    : null;
+  const baseDate =
+    existingExpiresAt && existingExpiresAt > now ? existingExpiresAt : now;
+  const expiresAt = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+
+  // Deactivate any existing active membership row(s) before inserting the
+  // new one — keeps exactly one active membership per user at a time,
+  // rather than accumulating stale is_active:true rows on every renewal.
+  await admin
+    .from("memberships")
+    .update({ is_active: false })
+    .eq("user_id", payment.user_id)
+    .eq("is_active", true);
 
   // 1. Update payment status
   const { error: paymentError } = await admin

@@ -17,10 +17,34 @@ export default async function PaymentPage() {
     .eq("id", user.id)
     .single();
 
-  if (profile?.role === "premium") redirect("/dashboard/premium");
   if (profile?.role === "admin") redirect("/dashboard/admin");
 
+  // Premium users are allowed here now — this is the renewal entry point.
+  // Fetch their current active membership (if any) so PaymentForm can show
+  // renewal framing + expiry preview instead of first-time upgrade copy.
+  let isRenewal = false;
+  let currentExpiresAt: string | null = null;
+
+  if (profile?.role === "premium") {
+    const { data: activeMembership } = await supabase
+      .from("memberships")
+      .select("expires_at")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("expires_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    // Only treat as a renewal if an active membership row actually exists —
+    // guards against the edge case where role='premium' but the membership
+    // row is missing/inactive (data-integrity drift), which would otherwise
+    // send isRenewal=true with a null expiry date down to PaymentForm.
+    isRenewal = !!activeMembership?.expires_at;
+    currentExpiresAt = activeMembership?.expires_at ?? null;
+  }
+
   // Check for already pending payment — prevent duplicate submissions
+  // (applies to both first-time and renewal payments)
   const { data: pendingPayment } = await supabase
     .from("payments")
     .select("id, submitted_at, status")
@@ -74,6 +98,8 @@ export default async function PaymentPage() {
         firstName={profile?.first_name ?? "there"}
         hasPendingPayment={!!pendingPayment}
         pendingSubmittedAt={pendingPayment?.submitted_at ?? null}
+        isRenewal={isRenewal}
+        currentExpiresAt={currentExpiresAt}
       />
     </div>
   );

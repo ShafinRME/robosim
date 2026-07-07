@@ -12,12 +12,16 @@ interface PaymentFormProps {
   firstName: string;
   hasPendingPayment: boolean;
   pendingSubmittedAt: string | null;
+  isRenewal: boolean;
+  currentExpiresAt: string | null;
 }
 
 export default function PaymentForm({
   firstName,
   hasPendingPayment,
   pendingSubmittedAt,
+  isRenewal,
+  currentExpiresAt,
 }: PaymentFormProps) {
   const [includeCoffee, setIncludeCoffee] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -100,18 +104,47 @@ export default function PaymentForm({
             marginBottom: 6,
           }}
         >
-          Upgrade to Premium
+          {isRenewal ? "Renew Premium" : "Upgrade to Premium"}
         </h2>
         <p
           style={{
             fontSize: 14,
             color: "rgba(255,255,255,0.45)",
-            marginBottom: 28,
+            marginBottom: isRenewal ? 12 : 28,
           }}
         >
-          Hi {firstName} — unlock unlimited simulation time, all 10 tutorials,
-          and data export for one month.
+          {isRenewal
+            ? `Hi ${firstName} — extend your unlimited access, tutorials, and data export for another month.`
+            : `Hi ${firstName} — unlock unlimited simulation time, all 10 tutorials, and data export for one month.`}
         </p>
+
+        {isRenewal && currentExpiresAt && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "12px 14px",
+              borderRadius: 10,
+              background: "rgba(29,158,117,0.08)",
+              border: "1px solid rgba(29,158,117,0.25)",
+              marginBottom: 24,
+              fontSize: 12,
+            }}
+          >
+            <span style={{ color: "rgba(255,255,255,0.5)" }}>
+              Current membership{" "}
+              {new Date(currentExpiresAt) > new Date() ? "expires" : "expired"}
+            </span>
+            <span style={{ fontWeight: 700, color: "#1D9E75" }}>
+              {new Date(currentExpiresAt).toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+          </div>
+        )}
 
         {/* Premium plan card */}
         <div

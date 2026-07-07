@@ -54,6 +54,16 @@ export default function PaymentHistoryCard() {
     );
   }
 
+  // The earliest APPROVED payment is the original purchase — every other
+  // approved payment after it is a renewal. Computed client-side from data
+  // we already have; no new backend field needed.
+  const firstApprovedId = [...payments]
+    .filter((p) => p.status === "approved")
+    .sort(
+      (a, b) =>
+        new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime(),
+    )[0]?.id;
+
   return (
     <div
       style={{
@@ -176,6 +186,25 @@ export default function PaymentHistoryCard() {
                       (incl. ৳{p.coffee_amount_bdt} ☕)
                     </span>
                   )}
+                  {p.status === "approved" &&
+                    firstApprovedId &&
+                    p.id !== firstApprovedId && (
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: "#7F77DD",
+                          background: "rgba(127,119,221,0.12)",
+                          borderRadius: 5,
+                          padding: "2px 6px",
+                          marginLeft: 8,
+                          textTransform: "uppercase",
+                          letterSpacing: 0.4,
+                        }}
+                      >
+                        Renewal
+                      </span>
+                    )}
                 </span>
                 <span
                   style={{
