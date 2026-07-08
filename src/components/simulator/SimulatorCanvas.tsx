@@ -49,6 +49,10 @@ interface SimulatorCanvasProps {
   proximityActive?: boolean;
   multiRobotInstances?: RobotInstance[];
   activeInstanceId?: string | null;
+  // Optional height override — defaults to "100vh" so the main simulator
+  // page (which doesn't pass this) is unaffected. Needed for embedding a
+  // constrained-size view inside non-fullscreen contexts like tutorials.
+  height?: string;
 }
 
 export default function SimulatorCanvas({
@@ -73,6 +77,7 @@ export default function SimulatorCanvas({
   proximityActive = false,
   multiRobotInstances = [],
   activeInstanceId,
+  height = "100vh",
 }: SimulatorCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
@@ -607,7 +612,7 @@ export default function SimulatorCanvas({
       ref={mountRef}
       style={{
         width: "100%",
-        height: "100vh",
+        height,
         display: "block",
         overflow: "hidden",
       }}

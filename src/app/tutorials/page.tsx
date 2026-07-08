@@ -19,9 +19,16 @@ export default async function TutorialsPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name")
+    .select("first_name, role")
     .eq("id", user.id)
     .single();
+
+  const dashboardHref =
+    profile?.role === "admin"
+      ? "/dashboard/admin"
+      : profile?.role === "premium"
+        ? "/dashboard/premium"
+        : "/dashboard";
 
   const { data: progressRows } = await supabase
     .from("tutorial_progress")
@@ -66,6 +73,56 @@ export default async function TutorialsPage() {
       }}
     >
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 20,
+          }}
+        >
+          <a
+            href={dashboardHref}
+            style={{
+              fontSize: 13,
+              color: "rgba(255,255,255,0.45)",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            ← Dashboard
+          </a>
+          <a
+            href="/landing"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              textDecoration: "none",
+            }}
+          >
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                background: "linear-gradient(135deg, #7F77DD, #378ADD)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 14,
+              }}
+            >
+              🦾
+            </div>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>
+              RoboSim
+            </span>
+          </a>
+        </div>
+
         <h1
           style={{
             fontSize: 26,
