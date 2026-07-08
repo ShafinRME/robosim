@@ -12,6 +12,8 @@ export default function AnnouncementComposer() {
   const [result, setResult] = useState<{
     success: boolean;
     error?: string;
+    sentCount?: number;
+    failedCount?: number;
   } | null>(null);
 
   useEffect(() => {
@@ -25,6 +27,12 @@ export default function AnnouncementComposer() {
     startTransition(async () => {
       const res = await sendAnnouncement(subject, body, audience);
       setResult(res);
+      // Clear the form on a full success (no failures) so the admin can't
+      // accidentally double-submit the same announcement.
+      if (res.success && !res.failedCount) {
+        setSubject("");
+        setBody("");
+      }
     });
   };
 
@@ -48,20 +56,6 @@ export default function AnnouncementComposer() {
         <h3 style={{ fontSize: 15, fontWeight: 700, color: "#fff", margin: 0 }}>
           📢 Email Announcement
         </h3>
-        <span
-          style={{
-            fontSize: 9,
-            fontWeight: 700,
-            color: "#FBBF24",
-            background: "rgba(251,191,36,0.12)",
-            border: "1px solid rgba(251,191,36,0.3)",
-            borderRadius: 5,
-            padding: "2px 7px",
-            letterSpacing: 0.5,
-          }}
-        >
-          COMING DAY 54
-        </span>
       </div>
 
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -154,17 +148,33 @@ export default function AnnouncementComposer() {
         <div
           style={{
             fontSize: 12,
-            color: result.success ? "#1D9E75" : "#FBBF24",
+            color: result.success
+              ? result.failedCount
+                ? "#FBBF24"
+                : "#1D9E75"
+              : "#EF4444",
             background: result.success
-              ? "rgba(29,158,117,0.08)"
-              : "rgba(251,191,36,0.08)",
-            border: `1px solid ${result.success ? "rgba(29,158,117,0.25)" : "rgba(251,191,36,0.25)"}`,
+              ? result.failedCount
+                ? "rgba(251,191,36,0.08)"
+                : "rgba(29,158,117,0.08)"
+              : "rgba(239,68,68,0.08)",
+            border: `1px solid ${
+              result.success
+                ? result.failedCount
+                  ? "rgba(251,191,36,0.25)"
+                  : "rgba(29,158,117,0.25)"
+                : "rgba(239,68,68,0.25)"
+            }`,
             borderRadius: 8,
             padding: "10px 12px",
             marginBottom: 12,
           }}
         >
-          {result.error}
+          {result.success
+            ? result.failedCount
+              ? `Sent to ${result.sentCount} recipient(s) — ${result.failedCount} failed`
+              : `Sent to ${result.sentCount} recipient(s) successfully`
+            : result.error}
         </div>
       )}
 

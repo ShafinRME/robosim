@@ -2,6 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { sendEmail } from "@/lib/email/send";
+import { welcomeEmailTemplate } from "@/lib/email/templates";
 
 export async function signup(formData: FormData) {
   const supabase = await createClient();
@@ -29,6 +31,16 @@ export async function signup(formData: FormData) {
   if (error) {
     redirect(`/auth/signup?error=${encodeURIComponent(error.message)}`);
   }
+
+  // Fire-and-forget: a failed welcome email must never block signup.
+  // Supabase already sends its own confirmation email separately — this
+  // is a supplementary welcome, not the account-verification step.
+  sendEmail({
+    to: email,
+    ...welcomeEmailTemplate({ firstName }),
+  }).catch((err) => {
+    console.error("[SIGNUP] Welcome email failed:", err);
+  });
 
   redirect("/auth/login?message=Check your email to confirm your account");
 }

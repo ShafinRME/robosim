@@ -1,6 +1,11 @@
 "use server";
 
 import { requireAdmin, getServiceClient } from "@/lib/supabase/admin-guard";
+import { sendEmail } from "@/lib/email/send";
+import {
+  paymentConfirmationEmailTemplate,
+  announcementEmailTemplate,
+} from "@/lib/email/templates";
 
 export interface AdminOverviewStats {
   totalUsers: number;
@@ -436,7 +441,12 @@ export async function sendAnnouncement(
   subject: string,
   body: string,
   audience: "all" | "normal" | "premium",
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  sentCount?: number;
+  failedCount?: number;
+}> {
   const { authorized, error } = await requireAdmin();
   if (!authorized) return { success: false, error };
 
@@ -447,19 +457,60 @@ export async function sendAnnouncement(
     return { success: false, error: "Message must be 1-5000 characters" };
   }
 
-  // 🚧 Placeholder — actual sending via Resend.com wired in Day 54.
-  // For now, this validates input and confirms the admin flow works,
-  // without silently pretending an email was sent when none was.
-  console.log("[ANNOUNCEMENT — NOT YET SENT]", {
-    subject,
-    audience,
-    recipientPreview: body.slice(0, 100),
-  });
+  const admin = getServiceClient();
+
+  let query = admin.from("profiles").select("email, first_name");
+  if (audience !== "all") {
+    query = query.eq("role", audience);
+  }
+
+  const { data: recipients, error: fetchError } = await query;
+
+  if (fetchError) {
+    return { success: false, error: "Failed to fetch recipients" };
+  }
+  if (!recipients || recipients.length === 0) {
+    return { success: false, error: "No recipients found for this audience" };
+  }
+
+  // Sent sequentially rather than Promise.all — Resend's free tier rate
+  // limits per-second sends, and at 30-50 students this completes in a
+  // few seconds either way. A failed individual send doesn't stop the rest.
+  let sentCount = 0;
+  let failedCount = 0;
+
+  for (const recipient of recipients) {
+    if (!recipient.email) {
+      failedCount++;
+      continue;
+    }
+
+    const result = await sendEmail({
+      to: recipient.email,
+      subject,
+      html: announcementEmailTemplate({
+        firstName: recipient.first_name ?? "there",
+        body,
+      }).html,
+    });
+
+    if (result.success) sentCount++;
+    else failedCount++;
+  }
+
+  if (sentCount === 0) {
+    return {
+      success: false,
+      error: `Failed to send to all ${failedCount} recipient(s)`,
+      sentCount,
+      failedCount,
+    };
+  }
 
   return {
-    success: false,
-    error:
-      "Email sending isn't wired up yet — this arrives in Day 54 (Resend.com integration). Your draft was validated successfully.",
+    success: true,
+    sentCount,
+    failedCount,
   };
 }
 
@@ -619,10 +670,13 @@ export async function approvePayment(
 
   const admin = getServiceClient();
 
-  // Fetch payment to get user_id and amounts
+  // Fetch payment to get user_id, amounts, and the recipient's email/name
+  // for the confirmation email sent after approval below.
   const { data: payment } = await admin
     .from("payments")
-    .select("user_id, amount_bdt, status")
+    .select(
+      "user_id, amount_bdt, status, profiles!payments_user_id_fkey ( email, first_name )",
+    )
     .eq("id", paymentId)
     .single();
 
@@ -698,6 +752,28 @@ export async function approvePayment(
 
   if (membershipError)
     return { success: false, error: "Failed to create membership" };
+
+  // Fire-and-forget confirmation email — an email failure must never
+  // fail an otherwise-successful payment approval. isRenewal reuses the
+  // existingActiveMembership check from the stacking logic above.
+  const recipient = payment.profiles as unknown as {
+    email: string;
+    first_name: string;
+  } | null;
+
+  if (recipient?.email) {
+    sendEmail({
+      to: recipient.email,
+      ...paymentConfirmationEmailTemplate({
+        firstName: recipient.first_name ?? "there",
+        isRenewal: !!existingActiveMembership,
+        expiresAt: expiresAt.toISOString(),
+        amountPaid: payment.amount_bdt,
+      }),
+    }).catch((err) => {
+      console.error("[PAYMENT] Confirmation email failed:", err);
+    });
+  }
 
   return { success: true };
 }
