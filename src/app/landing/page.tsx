@@ -5,6 +5,7 @@ import Reviews from "@/components/landing/Reviews";
 import BenchmarkShowcase from "@/components/landing/BenchmarkShowcase";
 import FeedbackForm from "@/components/landing/FeedbackForm";
 import Footer from "@/components/landing/Footer";
+import SmoothHashScroll from "@/components/landing/SmoothHashScroll";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 
@@ -36,6 +37,7 @@ export default async function LandingPage() {
       }}
     >
       <Navbar />
+      <SmoothHashScroll />
 
       <main style={{ paddingTop: 64 }}>
         {/* Hero — full viewport Three.js */}
@@ -526,6 +528,14 @@ export default async function LandingPage() {
       <Footer />
 
       <style>{`
+        #features,
+        #benchmark,
+        #tutorials,
+        #pricing,
+        #reviews,
+        #feedback {
+          scroll-margin-top: 80px;
+        }
         #tutorials {
           padding: 120px 6vw;
         }

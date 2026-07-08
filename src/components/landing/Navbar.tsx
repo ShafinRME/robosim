@@ -103,11 +103,18 @@ export default async function Navbar() {
         style={{ display: "flex", alignItems: "center", gap: 32 }}
       >
         {[
-          { label: "Features", href: "/#features" },
-          { label: "Benchmark", href: "/#benchmark" },
-          { label: "Tutorials", href: "/#tutorials" },
-          { label: "Pricing", href: "/#pricing" },
-          { label: "Research", href: "/#research" },
+          // Point directly at /landing#... rather than /#... — the root
+          // route ("/") server-redirects to /landing, and that redirect()
+          // call drops the hash fragment, so /#features would land on
+          // /landing with no scroll target at all.
+          { label: "Features", href: "/landing#features" },
+          { label: "Benchmark", href: "/landing#benchmark" },
+          {
+            label: "Tutorials",
+            href: user ? "/tutorials" : "/landing#tutorials",
+          },
+          { label: "Pricing", href: "/landing#pricing" },
+          { label: "Research", href: "/landing#research" },
         ].map((link) => (
           <Link
             key={link.label}

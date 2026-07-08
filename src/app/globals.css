@@ -132,6 +132,17 @@ body {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+#features,
+#benchmark,
+#tutorials,
+#pricing,
+#research {
+  scroll-margin-top: 80px;
+}
 @layer base {
   * {
     @apply border-border outline-ring/50;
