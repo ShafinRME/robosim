@@ -2,6 +2,8 @@ import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getTutorialByNumber } from "@/config/tutorials";
 import Tutorial1 from "@/components/tutorial/lessons/Tutorial1";
+import Tutorial2 from "@/components/tutorial/lessons/Tutorial2";
+import Tutorial3 from "@/components/tutorial/lessons/Tutorial3";
 
 export default async function TutorialPage({
   params,
@@ -50,6 +52,10 @@ export default async function TutorialPage({
   switch (tutorialNumber) {
     case 1:
       return <Tutorial1 />;
+    case 2:
+      return <Tutorial2 />;
+    case 3:
+      return <Tutorial3 />;
     default:
       notFound();
   }

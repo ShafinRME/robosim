@@ -105,6 +105,13 @@ export default function SimulatorCanvas({
     >
   >(new Map());
   const activeInstanceIdRef = useRef<string | null>(null);
+  // Survives across forced scene re-inits (e.g. when onInit's identity
+  // changes because a DH edit rebuilt the arm geometry) so the user's
+  // camera orbit/zoom isn't wiped back to the default view every time.
+  const cameraStateRef = useRef<{
+    position: THREE.Vector3;
+    target: THREE.Vector3;
+  } | null>(null);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -121,10 +128,15 @@ export default function SimulatorCanvas({
     scene.fog = new THREE.FogExp2("#0a0a0a", 0.05);
     sceneRef.current = scene;
 
-    // Camera
+    // Camera — restore the last known position/orbit if this is a forced
+    // re-init (e.g. DH edit rebuilding geometry), otherwise use defaults.
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-    camera.position.set(3, 2.5, 3);
-    camera.lookAt(0.5, 1.2, 0);
+    if (cameraStateRef.current) {
+      camera.position.copy(cameraStateRef.current.position);
+    } else {
+      camera.position.set(3, 2.5, 3);
+      camera.lookAt(0.5, 1.2, 0);
+    }
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -140,7 +152,9 @@ export default function SimulatorCanvas({
     controls.dampingFactor = 0.05;
     controls.minDistance = 2;
     controls.maxDistance = 20;
-    controls.target.set(0.5, 1.2, 0);
+    controls.target.copy(
+      cameraStateRef.current?.target ?? new THREE.Vector3(0.5, 1.2, 0),
+    );
 
     // Lighting
     const ambientLight = new THREE.AmbientLight("#ffffff", 0.4);
@@ -316,6 +330,12 @@ export default function SimulatorCanvas({
 
     // Cleanup
     return () => {
+      // Save camera state before teardown so the next re-init (if any)
+      // can restore the user's view instead of resetting to defaults.
+      cameraStateRef.current = {
+        position: camera.position.clone(),
+        target: controls.target.clone(),
+      };
       cancelAnimationFrame(animationId);
       window.removeEventListener("resize", handleResize);
       controls.dispose();
