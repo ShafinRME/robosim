@@ -4,6 +4,7 @@ import { getTutorialByNumber } from "@/config/tutorials";
 import Tutorial1 from "@/components/tutorial/lessons/Tutorial1";
 import Tutorial2 from "@/components/tutorial/lessons/Tutorial2";
 import Tutorial3 from "@/components/tutorial/lessons/Tutorial3";
+import Tutorial4 from "@/components/tutorial/lessons/Tutorial4";
 
 export default async function TutorialPage({
   params,
@@ -56,6 +57,8 @@ export default async function TutorialPage({
       return <Tutorial2 />;
     case 3:
       return <Tutorial3 />;
+    case 4:
+      return <Tutorial4 />;
     default:
       notFound();
   }

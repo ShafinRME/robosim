@@ -96,7 +96,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Maps to workspace/reachability analysis labs — RoboSim's Monte Carlo workspace comparison tool lets students run this analysis interactively instead of scripting it from scratch.",
-    prerequisiteNumbers: [3],
+    prerequisiteNumbers: [4],
     estimatedMinutes: 20,
     icon: "🌐",
   },
@@ -112,7 +112,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Core topic in advanced kinematics — singularity avoidance is critical for real robot controller design; students use RoboSim's live manipulability index display to build intuition before tackling the math independently.",
-    prerequisiteNumbers: [4],
+    prerequisiteNumbers: [5],
     estimatedMinutes: 25,
     icon: "⚠️",
   },
@@ -128,7 +128,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Matches trajectory generation labs in motion planning courses — RoboSim's four built-in profiles let students compare profiles directly rather than only reading about them.",
-    prerequisiteNumbers: [4],
+    prerequisiteNumbers: [6],
     estimatedMinutes: 25,
     icon: "〰️",
   },
@@ -144,7 +144,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Introductory dynamics unit — a full dynamics course goes much further (Lagrangian/Newton-Euler formulations), but this tutorial builds the conceptual bridge using RoboSim's real-time torque visualization.",
-    prerequisiteNumbers: [3],
+    prerequisiteNumbers: [7],
     estimatedMinutes: 20,
     icon: "⚙️",
   },
@@ -160,7 +160,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Complements sensor/perception labs — RoboSim's virtual sensor simulation lets students explore sensor behavior without needing physical hardware access.",
-    prerequisiteNumbers: [3],
+    prerequisiteNumbers: [8],
     estimatedMinutes: 15,
     icon: "📡",
   },
@@ -176,7 +176,7 @@ export const TUTORIALS: TutorialMeta[] = [
     ],
     labRelevance:
       "Capstone/final project equivalent — synthesizes the full course. This is also the tutorial that feeds RoboSim's IEEE research data collection (robot_designs table), so student designs here carry real research value.",
-    prerequisiteNumbers: [2, 4, 5, 6],
+    prerequisiteNumbers: [9],
     estimatedMinutes: 45,
     icon: "🏆",
   },
