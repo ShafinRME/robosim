@@ -14,7 +14,12 @@ export interface WorkspaceVisualizer {
 
 // Color based on height (Z in FK space)
 function heightToColor(z: number, zMin: number, zMax: number): THREE.Color {
-  const t = Math.max(0, Math.min(1, (z - zMin) / (zMax - zMin)));
+  // Guard against a zero-height-range robot (e.g. a fully planar arm,
+  // where every sampled point has identical Y) — without this, (z-zMin)/
+  // (zMax-zMin) divides by zero, producing NaN, which lerpColors silently
+  // turns into black points instead of a valid color.
+  const range = zMax - zMin;
+  const t = range === 0 ? 0.5 : Math.max(0, Math.min(1, (z - zMin) / range));
   // Blue (low) → Purple (mid) → Orange (high)
   if (t < 0.5) {
     return new THREE.Color().lerpColors(
