@@ -10,6 +10,7 @@ import Tutorial6 from "@/components/tutorial/lessons/Tutorial6";
 import Tutorial7 from "@/components/tutorial/lessons/Tutorial7";
 import Tutorial8 from "@/components/tutorial/lessons/Tutorial8";
 import Tutorial9 from "@/components/tutorial/lessons/Tutorial9";
+import Tutorial10 from "@/components/tutorial/lessons/Tutorial10";
 
 export default async function TutorialPage({
   params,
@@ -74,6 +75,8 @@ export default async function TutorialPage({
       return <Tutorial8 />;
     case 9:
       return <Tutorial9 />;
+    case 10:
+      return <Tutorial10 />;
     default:
       notFound();
   }

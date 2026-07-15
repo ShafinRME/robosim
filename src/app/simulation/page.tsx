@@ -59,6 +59,7 @@ import { useRobotSwitcher } from "@/hooks/useRobotSwitcher";
 import { RobotConfig } from "@/types/robot";
 import { UR5 } from "@/config/robots";
 import { DHRobotArm } from "@/lib/dhGeometry";
+import SaveDesignButton from "@/components/simulator/SaveDesignButton";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -753,6 +754,11 @@ export default function Home() {
           isTutorialCompleted={isTutorialCompleted}
           isActive={!!activeTutorial}
           inline
+        />
+
+        <SaveDesignButton
+          config={editableConfig}
+          benchmarkReport={benchmarkReport}
         />
       </div>
 

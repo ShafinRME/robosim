@@ -148,11 +148,46 @@ export default async function TutorialsPage() {
           style={{
             fontSize: 13,
             color: "rgba(255,255,255,0.35)",
-            marginBottom: 28,
+            marginBottom: completedCount === TUTORIALS.length ? 16 : 28,
           }}
         >
           {completedCount} of {TUTORIALS.length} completed
         </p>
+
+        {completedCount === TUTORIALS.length && (
+          <div
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(251,191,36,0.1), rgba(216,90,48,0.08))",
+              border: "1px solid rgba(251,191,36,0.3)",
+              borderRadius: 16,
+              padding: "24px 28px",
+              marginBottom: 28,
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+            }}
+          >
+            <span style={{ fontSize: 36 }}>🏆</span>
+            <div>
+              <div
+                style={{
+                  fontSize: 16,
+                  fontWeight: 800,
+                  color: "#fff",
+                  marginBottom: 4,
+                }}
+              >
+                Course Complete
+              </div>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
+                You&apos;ve finished all 10 RoboSim tutorials, including a
+                custom-designed and benchmarked robot arm. A downloadable
+                completion certificate is coming soon.
+              </div>
+            </div>
+          </div>
+        )}
 
         <TutorialGrid tutorials={tutorialsWithState} />
       </div>
