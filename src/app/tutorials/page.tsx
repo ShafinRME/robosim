@@ -180,11 +180,33 @@ export default async function TutorialsPage() {
               >
                 Course Complete
               </div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: "rgba(255,255,255,0.5)",
+                  marginBottom: 14,
+                }}
+              >
                 You&apos;ve finished all 10 RoboSim tutorials, including a
-                custom-designed and benchmarked robot arm. A downloadable
-                completion certificate is coming soon.
+                custom-designed and benchmarked robot arm.
               </div>
+              <a
+                href="/api/certificate"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: "#0a0a0a",
+                  background: "linear-gradient(135deg, #FBBF24, #D85A30)",
+                  padding: "10px 18px",
+                  borderRadius: 10,
+                  textDecoration: "none",
+                }}
+              >
+                ⬇ Download Certificate
+              </a>
             </div>
           </div>
         )}
