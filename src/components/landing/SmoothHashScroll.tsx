@@ -13,7 +13,20 @@ export default function SmoothHashScroll() {
     const hash = window.location.hash;
     if (!hash) return;
 
-    const target = document.querySelector(hash);
+    // Guard against non-ID hashes reaching querySelector — Supabase (and
+    // other auth providers) append error payloads to the URL fragment on
+    // failed callbacks, e.g. "#error=access_denied&error_code=otp_expired",
+    // which is not valid CSS selector syntax and throws if passed directly.
+    // A real section-jump hash is always a simple #identifier.
+    const isValidIdSelector = /^#[a-zA-Z][\w-]*$/.test(hash);
+    if (!isValidIdSelector) return;
+
+    let target: Element | null = null;
+    try {
+      target = document.querySelector(hash);
+    } catch {
+      return;
+    }
     if (!target) return;
 
     // Slight delay ensures the landing page's own layout (images, Three.js
