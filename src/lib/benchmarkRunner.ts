@@ -73,10 +73,23 @@ function randomAngles(config: RobotConfig): number[] {
 
 // ─── IK Benchmark ─────────────────────────────────────────────────────────────
 
-export function runIKBenchmark(
+// Yields control back to the browser's main thread. Used to break up long
+// synchronous loops (IK/workspace/manipulability benchmarks) so the tab
+// doesn't trigger a "Page Unresponsive" warning during heavy use — purely
+// a scheduling change, does not alter any solve/sample math.
+function yieldToMain(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+const YIELD_EVERY = 20; // iterations between yields — frequent enough to
+// keep the main thread responsive, coarse enough to avoid scheduling
+// overhead dominating runtime.
+
+export async function runIKBenchmark(
   config: RobotConfig,
   targetCount: number = 200,
-): IKBenchmarkResult {
+  onProgress?: (percent: number) => void,
+): Promise<IKBenchmarkResult> {
   let successCount = 0;
   let failureCount = 0;
   let totalIterations = 0;
@@ -121,6 +134,11 @@ export function runIKBenchmark(
     } else {
       failureCount++;
     }
+
+    if (i % YIELD_EVERY === 0) {
+      onProgress?.(Math.round((i / targetCount) * 100));
+      await yieldToMain();
+    }
   }
 
   // Build error histogram (10 bins from 0 to 0.5m)
@@ -148,10 +166,11 @@ export function runIKBenchmark(
 
 // ─── Workspace Benchmark ──────────────────────────────────────────────────────
 
-export function runWorkspaceBenchmark(
+export async function runWorkspaceBenchmark(
   config: RobotConfig,
   sampleCount: number = 2000,
-): WorkspaceBenchmarkResult {
+  onProgress?: (percent: number) => void,
+): Promise<WorkspaceBenchmarkResult> {
   let reachableCount = 0;
   let totalReach = 0;
   let maxReach = 0;
@@ -196,6 +215,11 @@ export function runWorkspaceBenchmark(
     maxZ = Math.max(maxZ, z);
 
     reachableCount++;
+
+    if (i % YIELD_EVERY === 0) {
+      onProgress?.(Math.round((i / sampleCount) * 100));
+      await yieldToMain();
+    }
   }
 
   // Estimate volume using bounding box × coverage fraction
@@ -323,10 +347,11 @@ export function runSmoothnessBenchmark(
 
 // ─── Manipulability Benchmark ─────────────────────────────────────────────────
 
-export function runManipulabilityBenchmark(
+export async function runManipulabilityBenchmark(
   config: RobotConfig,
   sampleCount: number = 500,
-): ManipulabilityBenchmarkResult {
+  onProgress?: (percent: number) => void,
+): Promise<ManipulabilityBenchmarkResult> {
   const values: number[] = [];
   let singularCount = 0;
 
@@ -337,6 +362,11 @@ export function runManipulabilityBenchmark(
 
     values.push(w);
     if (w < 0.5) singularCount++;
+
+    if (i % YIELD_EVERY === 0) {
+      onProgress?.(Math.round((i / sampleCount) * 100));
+      await yieldToMain();
+    }
   }
 
   const mean = values.reduce((a, b) => a + b, 0) / values.length;

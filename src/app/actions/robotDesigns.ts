@@ -69,6 +69,25 @@ export async function saveRobotDesign({
     };
   }
 
+  // ── Cap: max 20 saved designs per user, total (not time-windowed) ────────
+  // Designs are meant to represent genuine capstone attempts, not an
+  // unbounded feed — without a cap, a script could insert indefinitely,
+  // degrading every future query against this user's rows (including the
+  // capstone grading check in tutorial.ts) and growing JSONB storage with
+  // no bound. 20 comfortably covers real iterative attempts.
+  const { count: existingCount, error: countError } = await supabase
+    .from("robot_designs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id);
+
+  if (!countError && existingCount !== null && existingCount >= 20) {
+    return {
+      success: false,
+      error:
+        "You've reached the maximum of 20 saved designs. Delete an old one from your list to save a new design.",
+    };
+  }
+
   const dhTable: DHParamRow[] = config.joints.map((joint, i) => ({
     joint: i + 1,
     name: joint.name,
@@ -121,11 +140,39 @@ export async function getMyRobotDesigns(): Promise<{
     .from("robot_designs")
     .select("id, name, created_at, benchmark_results, dh_parameters")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(20);
 
   if (error) {
     return { success: false, error: "Failed to fetch designs" };
   }
 
   return { success: true, designs: (data ?? []) as SavedDesignSummary[] };
+}
+
+export async function deleteRobotDesign(
+  designId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  // .eq("user_id", user.id) here is defense in depth on top of RLS, not a
+  // substitute for it — RLS's "using (auth.uid() = user_id)" is what
+  // actually enforces this at the DB level, this just avoids a wasted
+  // round trip if someone passes another user's id.
+  const { error } = await supabase
+    .from("robot_designs")
+    .delete()
+    .eq("id", designId)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { success: false, error: "Failed to delete design" };
+  }
+
+  return { success: true };
 }

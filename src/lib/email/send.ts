@@ -17,6 +17,12 @@ interface SendEmailResult {
 // calls Resend directly. Deliberately swallows and logs errors instead of
 // throwing, because an email failure should never crash the server action
 // that triggered it (e.g. a failed welcome email must not block signup).
+// PRE-DEPLOY BLOCKER: EMAIL_FROM currently points at Resend's shared
+// sandbox domain, which only reliably delivers to the account owner's own
+// verified email. Before real student signups depend on welcome/payment/
+// expiry emails, a real custom domain must be purchased, verified in the
+// Resend dashboard (DKIM/TXT records), and EMAIL_FROM updated in Vercel's
+// production env — no code change needed beyond that.
 export async function sendEmail({
   to,
   subject,

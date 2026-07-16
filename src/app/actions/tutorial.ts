@@ -2,6 +2,39 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { TUTORIALS, getTutorialByNumber } from "@/config/tutorials";
+import { UR5, SCARA, PLANAR_3DOF } from "@/config/robots";
+
+// Mirrors isCustomDesign() in robotDesigns.ts and isCustomDHTable() in
+// Tutorial10.tsx — kept in sync across all three call sites intentionally,
+// since this is the same real-world question ("is this DH table different
+// from every stock config") asked in three different contexts.
+interface StoredDHRow {
+  a: number;
+  d: number;
+  alpha: number;
+}
+
+function isCustomDesign(dhParams: StoredDHRow[]): boolean {
+  const stockConfigs = [UR5, SCARA, PLANAR_3DOF];
+  for (const stock of stockConfigs) {
+    if (stock.joints.length !== dhParams.length) continue;
+    const identical = stock.joints.every((stockJoint, i) => {
+      const p = dhParams[i];
+      const s = stockJoint.dhParams;
+      return (
+        Math.abs(p.a - s.a) < 0.001 &&
+        Math.abs(p.d - s.d) < 0.001 &&
+        Math.abs(p.alpha - s.alpha) < 0.001
+      );
+    });
+    if (identical) return false;
+  }
+  return true;
+}
+
+// Same threshold as MIN_IK_SUCCESS_RATE in Tutorial10.tsx — 40%, based on
+// observed stock-UR5 baseline performance of ~48-58% across runs.
+const CAPSTONE_MIN_IK_SUCCESS_RATE = 40;
 
 const PASS_THRESHOLD_PERCENT = 50;
 
@@ -131,9 +164,37 @@ export async function submitTutorial({
   // Server-side re-check of the hands-on task — never trust a client
   // "taskDone: true" flag directly, verify the actual measured value
   // against the same range the UI used.
+  //
+  // Tutorial 10 (capstone) is a special case: unlike T1-T9, where the
+  // hands-on value is a live physics measurement (joint angle, torque,
+  // etc.) that's cheap to re-derive from client-sent state, the capstone's
+  // "value" is a claim about a row existing in robot_designs. That claim
+  // must be checked against the real table, not trusted from the client —
+  // this data feeds the IEEE paper, so it needs to be actually true, not
+  // just self-reported.
   let handsOnScore = 0;
   let handsOnPassed = true; // no hands-on task = trivially satisfied
-  if (handsOnTask) {
+
+  if (tutorialNumber === 10) {
+    const { data: designRows } = await supabase
+      .from("robot_designs")
+      .select("dh_parameters, benchmark_results")
+      .eq("user_id", user.id)
+      .limit(20);
+
+    const hasQualifyingDesign = (designRows ?? []).some((row) => {
+      const dhParams = (row.dh_parameters ?? []) as StoredDHRow[];
+      const successRate =
+        (row.benchmark_results as { ik?: { successRate?: number } } | null)?.ik
+          ?.successRate ?? 0;
+      return (
+        isCustomDesign(dhParams) && successRate >= CAPSTONE_MIN_IK_SUCCESS_RATE
+      );
+    });
+
+    handsOnPassed = hasQualifyingDesign;
+    handsOnScore = handsOnPassed ? (handsOnTask?.weightPercent ?? 30) : 0;
+  } else if (handsOnTask) {
     handsOnPassed =
       handsOnTask.value >= handsOnTask.min &&
       handsOnTask.value <= handsOnTask.max;

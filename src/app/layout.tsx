@@ -7,6 +7,9 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://robosim.vercel.app"),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "RoboSim — Browser-Based Robot Arm Simulator",
     template: "%s | RoboSim",
@@ -25,7 +28,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Md. Shafin Ahmed" }],
   icons: {
-    icon: "/favicon.ico",
+    apple: "/logo.svg",
   },
   openGraph: {
     title: "RoboSim — Browser-Based Robot Arm Simulator",
@@ -33,6 +36,14 @@ export const metadata: Metadata = {
       "Free interactive 6-DOF robot arm simulator with forward/inverse kinematics, real-time dynamics, and guided tutorials.",
     type: "website",
     siteName: "RoboSim",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "RoboSim — Browser-Based Robot Arm Simulator",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",

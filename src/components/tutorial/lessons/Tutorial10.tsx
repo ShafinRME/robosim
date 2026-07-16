@@ -6,6 +6,7 @@ import Link from "next/link";
 import { startTutorial, submitTutorial } from "@/app/actions/tutorial";
 import {
   getMyRobotDesigns,
+  deleteRobotDesign,
   SavedDesignSummary,
 } from "@/app/actions/robotDesigns";
 import QuizQuestion from "@/components/tutorial/QuizQuestion";
@@ -64,6 +65,20 @@ export default function Tutorial10() {
   } | null>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDelete = async (designId: string) => {
+    if (submitted) return; // don't allow mutating designs after grading
+    if (!confirm("Delete this saved design? This can't be undone.")) return;
+    setDeletingId(designId);
+    const res = await deleteRobotDesign(designId);
+    if (res.success) {
+      await refreshDesigns();
+    } else {
+      setError(res.error ?? "Failed to delete design");
+    }
+    setDeletingId(null);
+  };
 
   useEffect(() => {
     startTutorial(10);
@@ -364,9 +379,38 @@ export default function Tutorial10() {
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>
-                    {custom ? "Custom design" : "Matches a stock robot"} · IK
-                    success: {successRate.toFixed(1)}%
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <div
+                      style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}
+                    >
+                      {custom ? "Custom design" : "Matches a stock robot"} · IK
+                      success: {successRate.toFixed(1)}%
+                    </div>
+                    {!submitted && (
+                      <button
+                        onClick={() => handleDelete(d.id)}
+                        disabled={deletingId === d.id}
+                        style={{
+                          fontSize: 10,
+                          color: "#EF4444",
+                          background: "none",
+                          border: "1px solid rgba(239,68,68,0.25)",
+                          borderRadius: 6,
+                          padding: "3px 8px",
+                          cursor:
+                            deletingId === d.id ? "not-allowed" : "pointer",
+                          opacity: deletingId === d.id ? 0.5 : 1,
+                        }}
+                      >
+                        {deletingId === d.id ? "Deleting..." : "Delete"}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

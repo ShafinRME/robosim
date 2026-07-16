@@ -136,21 +136,33 @@ export function useBenchmark(config: RobotConfig): UseBenchmarkReturn {
 
     let completed = 0;
 
+    // Blends per-benchmark internal progress (0-100 from onProgress) into
+    // the overall suite progress, so the bar moves smoothly during a single
+    // long benchmark (e.g. mid-way through 200 IK solves), not just in
+    // jumps between benchmarks.
+    const reportSlice = (withinPercent: number) => {
+      const overall = ((completed + withinPercent / 100) / active) * 100;
+      setProgress(Math.round(overall));
+    };
+
     const advance = () => {
       completed++;
       setProgress(Math.round((completed / active) * 100));
     };
 
-    // Chain benchmarks with setTimeout to yield UI between each
+    // Chain benchmarks, each yielding internally now via onProgress/await
+    // inside benchmarkRunner.ts — the setTimeout here just keeps a beat
+    // between benchmark types so status text updates paint first.
     const chain: Array<() => void> = [];
 
     if (benchConfig.runIK) {
       chain.push(() => {
         setStatus("running_ik");
-        setTimeout(() => {
-          ikResultRef.current = runIKBenchmark(
+        setTimeout(async () => {
+          ikResultRef.current = await runIKBenchmark(
             config,
             benchConfig.ikTargetCount,
+            reportSlice,
           );
           advance();
           if (chain.length > 0) chain.shift()!();
@@ -162,10 +174,11 @@ export function useBenchmark(config: RobotConfig): UseBenchmarkReturn {
     if (benchConfig.runWorkspace) {
       chain.push(() => {
         setStatus("running_workspace");
-        setTimeout(() => {
-          workspaceResultRef.current = runWorkspaceBenchmark(
+        setTimeout(async () => {
+          workspaceResultRef.current = await runWorkspaceBenchmark(
             config,
             benchConfig.workspaceSamples,
+            reportSlice,
           );
           advance();
           if (chain.length > 0) chain.shift()!();
@@ -189,10 +202,11 @@ export function useBenchmark(config: RobotConfig): UseBenchmarkReturn {
     if (benchConfig.runManipulability) {
       chain.push(() => {
         setStatus("running_manipulability");
-        setTimeout(() => {
-          manipulabilityResultRef.current = runManipulabilityBenchmark(
+        setTimeout(async () => {
+          manipulabilityResultRef.current = await runManipulabilityBenchmark(
             config,
             benchConfig.manipulabilitySamples,
+            reportSlice,
           );
           advance();
           if (chain.length > 0) chain.shift()!();
@@ -229,21 +243,23 @@ export function useBenchmark(config: RobotConfig): UseBenchmarkReturn {
 
       setStatus(statusMap[benchmark] as BenchmarkStatus);
 
-      setTimeout(() => {
+      setTimeout(async () => {
         switch (benchmark) {
           case "ik":
-            ikResultRef.current = runIKBenchmark(
+            ikResultRef.current = await runIKBenchmark(
               config,
               benchConfig.ikTargetCount,
+              setProgress,
             );
             workspaceResultRef.current = null;
             smoothnessResultRef.current = null;
             manipulabilityResultRef.current = null;
             break;
           case "workspace":
-            workspaceResultRef.current = runWorkspaceBenchmark(
+            workspaceResultRef.current = await runWorkspaceBenchmark(
               config,
               benchConfig.workspaceSamples,
+              setProgress,
             );
             ikResultRef.current = null;
             smoothnessResultRef.current = null;
@@ -256,9 +272,10 @@ export function useBenchmark(config: RobotConfig): UseBenchmarkReturn {
             manipulabilityResultRef.current = null;
             break;
           case "manipulability":
-            manipulabilityResultRef.current = runManipulabilityBenchmark(
+            manipulabilityResultRef.current = await runManipulabilityBenchmark(
               config,
               benchConfig.manipulabilitySamples,
+              setProgress,
             );
             ikResultRef.current = null;
             workspaceResultRef.current = null;
