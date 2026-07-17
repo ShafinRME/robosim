@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { signup } from "../actions";
 import PasswordField from "@/components/auth/PasswordField";
+import SubmitButton from "@/components/auth/SubmitButton";
+import AuthBackground from "@/components/auth/AuthBackground";
 
 export default async function SignupPage({
   searchParams,
@@ -9,13 +11,51 @@ export default async function SignupPage({
 }) {
   const params = await searchParams;
   return (
-    <div>
+    <div style={{ position: "relative" }}>
+      <AuthBackground />
+
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          padding: "4px 12px",
+          borderRadius: 999,
+          background: "rgba(216,168,45,0.1)",
+          border: "1px solid rgba(216,168,45,0.25)",
+          marginBottom: 18,
+        }}
+      >
+        <span
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: "50%",
+            background: "#D8A82D",
+            boxShadow: "0 0 6px #D8A82D",
+            display: "inline-block",
+          }}
+        />
+        <span
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: "#D8A82D",
+            letterSpacing: 1,
+            textTransform: "uppercase",
+          }}
+        >
+          Join the Research Cohort
+        </span>
+      </div>
+
       <h1
         style={{
-          fontSize: 24,
-          fontWeight: 700,
+          fontSize: 26,
+          fontWeight: 800,
           color: "#fff",
           marginBottom: 8,
+          letterSpacing: -0.5,
         }}
       >
         Create your account
@@ -35,7 +75,7 @@ export default async function SignupPage({
           style={{
             background: "rgba(239,68,68,0.1)",
             border: "1px solid rgba(239,68,68,0.3)",
-            borderRadius: 8,
+            borderRadius: 10,
             padding: "10px 14px",
             marginBottom: 20,
             fontSize: 13,
@@ -66,22 +106,7 @@ export default async function SignupPage({
         <Field name="university" label="University" required />
         <Field name="department" label="Department" required />
 
-        <button
-          type="submit"
-          style={{
-            marginTop: 8,
-            padding: "12px 0",
-            borderRadius: 8,
-            border: "none",
-            background: "#7F77DD",
-            color: "#fff",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Sign Up
-        </button>
+        <SubmitButton pendingLabel="Creating account...">Sign Up</SubmitButton>
       </form>
 
       <p
@@ -93,7 +118,7 @@ export default async function SignupPage({
         }}
       >
         Already have an account?{" "}
-        <Link href="/auth/login" style={{ color: "#7F77DD" }}>
+        <Link href="/auth/login" style={{ color: "#7F77DD", fontWeight: 600 }}>
           Log in
         </Link>
       </p>
@@ -125,8 +150,8 @@ function Field({
         required={required}
         minLength={minLength}
         style={{
-          padding: "10px 12px",
-          borderRadius: 8,
+          padding: "11px 14px",
+          borderRadius: 10,
           border: "1px solid rgba(127,119,221,0.25)",
           background: "rgba(255,255,255,0.03)",
           color: "#fff",

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://robosim.vercel.app"),
+  metadataBase: new URL("https://robosim-bd.vercel.app"),
   alternates: {
     canonical: "/",
   },

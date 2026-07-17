@@ -28,20 +28,11 @@ export default function AuthLayout({
           marginBottom: 28,
         }}
       >
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 18,
-          }}
-        >
-          🦾
-        </div>
+        <img
+          src="/logo.svg"
+          alt="RoboSim"
+          style={{ width: 36, height: 36, borderRadius: 10 }}
+        />
         <span
           style={{
             fontSize: 20,

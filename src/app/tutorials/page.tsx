@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { TUTORIALS } from "@/config/tutorials";
@@ -103,20 +104,11 @@ export default async function TutorialsPage() {
               textDecoration: "none",
             }}
           >
-            <div
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 14,
-              }}
-            >
-              🦾
-            </div>
+            <img
+              src="/logo.svg"
+              alt="RoboSim"
+              style={{ width: 28, height: 28, borderRadius: 8 }}
+            />
             <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>
               RoboSim
             </span>

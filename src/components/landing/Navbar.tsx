@@ -71,20 +71,11 @@ export default async function Navbar() {
           textDecoration: "none",
         }}
       >
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 16,
-          }}
-        >
-          🦾
-        </div>
+        <img
+          src="/logo.svg"
+          alt="RoboSim"
+          style={{ width: 32, height: 32, borderRadius: 8 }}
+        />
         <span
           style={{
             fontSize: 18,

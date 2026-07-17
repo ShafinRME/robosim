@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { login } from "../actions";
 import PasswordField from "@/components/auth/PasswordField";
+import SubmitButton from "@/components/auth/SubmitButton";
+import AuthBackground from "@/components/auth/AuthBackground";
 
 export default async function LoginPage({
   searchParams,
@@ -9,13 +11,51 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   return (
-    <div>
+    <div style={{ position: "relative" }}>
+      <AuthBackground />
+
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          padding: "4px 12px",
+          borderRadius: 999,
+          background: "rgba(55,138,221,0.1)",
+          border: "1px solid rgba(55,138,221,0.25)",
+          marginBottom: 18,
+        }}
+      >
+        <span
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: "50%",
+            background: "#378ADD",
+            boxShadow: "0 0 6px #378ADD",
+            display: "inline-block",
+          }}
+        />
+        <span
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: "#378ADD",
+            letterSpacing: 1,
+            textTransform: "uppercase",
+          }}
+        >
+          Research Access Portal
+        </span>
+      </div>
+
       <h1
         style={{
-          fontSize: 24,
-          fontWeight: 700,
+          fontSize: 26,
+          fontWeight: 800,
           color: "#fff",
           marginBottom: 8,
+          letterSpacing: -0.5,
         }}
       >
         Welcome back
@@ -35,7 +75,7 @@ export default async function LoginPage({
           style={{
             background: "rgba(29,158,117,0.1)",
             border: "1px solid rgba(29,158,117,0.3)",
-            borderRadius: 8,
+            borderRadius: 10,
             padding: "10px 14px",
             marginBottom: 20,
             fontSize: 13,
@@ -51,7 +91,7 @@ export default async function LoginPage({
           style={{
             background: "rgba(239,68,68,0.1)",
             border: "1px solid rgba(239,68,68,0.3)",
-            borderRadius: 8,
+            borderRadius: 10,
             padding: "10px 14px",
             marginBottom: 20,
             fontSize: 13,
@@ -78,22 +118,7 @@ export default async function LoginPage({
           </Link>
         </div>
 
-        <button
-          type="submit"
-          style={{
-            marginTop: 8,
-            padding: "12px 0",
-            borderRadius: 8,
-            border: "none",
-            background: "#7F77DD",
-            color: "#fff",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Log In
-        </button>
+        <SubmitButton pendingLabel="Logging in...">Log In</SubmitButton>
       </form>
 
       <p
@@ -105,7 +130,7 @@ export default async function LoginPage({
         }}
       >
         Don&apos;t have an account?{" "}
-        <Link href="/auth/signup" style={{ color: "#7F77DD" }}>
+        <Link href="/auth/signup" style={{ color: "#7F77DD", fontWeight: 600 }}>
           Sign up
         </Link>
       </p>
@@ -134,8 +159,8 @@ function Field({
         type={type}
         required={required}
         style={{
-          padding: "10px 12px",
-          borderRadius: 8,
+          padding: "11px 14px",
+          borderRadius: 10,
           border: "1px solid rgba(127,119,221,0.25)",
           background: "rgba(255,255,255,0.03)",
           color: "#fff",
