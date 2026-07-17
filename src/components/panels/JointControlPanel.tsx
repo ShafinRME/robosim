@@ -44,10 +44,13 @@ export default function JointControlPanel({
           top: "76px",
           left: "20px",
           width: "280px",
+          maxHeight: "calc(100vh - 100px)",
           background: "rgba(10, 10, 10, 0.85)",
           backdropFilter: "blur(16px)",
           border: "1px solid rgba(127, 119, 221, 0.3)",
           borderRadius: "16px",
+          display: "flex",
+          flexDirection: "column",
           overflow: "hidden",
           zIndex: 10,
         }}
@@ -137,7 +140,10 @@ export default function JointControlPanel({
               display: "flex",
               flexDirection: "column",
               gap: "16px",
+              overflowY: "auto",
+              overscrollBehavior: "contain",
             }}
+            className="joint-panel-scroll"
           >
             {config.joints.map((joint, i) => (
               <div key={i} data-tutorial-id={`joint-slider-${i}`}>
@@ -252,6 +258,22 @@ export default function JointControlPanel({
           </motion.div>
         )}
       </motion.div>
+
+      <style>{`
+        .joint-panel-scroll::-webkit-scrollbar {
+          width: 5px;
+        }
+        .joint-panel-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .joint-panel-scroll::-webkit-scrollbar-thumb {
+          background: rgba(127, 119, 221, 0.35);
+          border-radius: 3px;
+        }
+        .joint-panel-scroll::-webkit-scrollbar-thumb:hover {
+          background: rgba(127, 119, 221, 0.55);
+        }
+      `}</style>
     </>
   );
 }
