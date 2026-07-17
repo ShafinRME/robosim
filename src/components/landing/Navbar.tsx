@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./LogoutButton";
 import MobileMenu from "./MobileMenu";
 import SimulatorButton from "./SimulatorButton";
+import NavLinks from "./NavLinks";
 
 export default async function Navbar() {
   const supabase = await createClient();
@@ -10,7 +11,6 @@ export default async function Navbar() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Fetch first name if logged in
   let firstName: string | null = null;
   let role: string = "normal";
   let cooldownUntil: string | null = null;
@@ -24,7 +24,6 @@ export default async function Navbar() {
     firstName = profile?.first_name ?? null;
     role = profile?.role ?? "normal";
 
-    // Check cooldown for normal users only
     if (role === "normal") {
       const { data: limits } = await supabase
         .from("session_limits")
@@ -39,7 +38,6 @@ export default async function Navbar() {
         }
       }
     }
-    // premium/admin: no cooldown ever
   }
 
   return (
@@ -51,14 +49,18 @@ export default async function Navbar() {
         left: 0,
         right: 0,
         zIndex: 1000,
-        height: 64,
+        height: 66,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         padding: "0 40px",
-        background: "rgba(10,10,10,0.82)",
-        backdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(127,119,221,0.15)",
+        background: "rgba(8,8,14,0.78)",
+        backdropFilter: "blur(22px)",
+        borderBottom: "1px solid transparent",
+        backgroundImage:
+          "linear-gradient(rgba(8,8,14,0.78), rgba(8,8,14,0.78)), linear-gradient(90deg, rgba(127,119,221,0.35), rgba(55,138,221,0.25), rgba(216,168,45,0.2))",
+        backgroundOrigin: "border-box",
+        backgroundClip: "padding-box, border-box",
       }}
     >
       {/* Logo */}
@@ -74,7 +76,12 @@ export default async function Navbar() {
         <img
           src="/logo.png"
           alt="RoboSim"
-          style={{ width: 32, height: 32, borderRadius: 8 }}
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            filter: "drop-shadow(0 0 8px rgba(55,138,221,0.35))",
+          }}
         />
         <span
           style={{
@@ -88,40 +95,8 @@ export default async function Navbar() {
         </span>
       </Link>
 
-      {/* Center nav links */}
-      <div
-        className="nav-center"
-        style={{ display: "flex", alignItems: "center", gap: 32 }}
-      >
-        {[
-          // Point directly at /landing#... rather than /#... — the root
-          // route ("/") server-redirects to /landing, and that redirect()
-          // call drops the hash fragment, so /#features would land on
-          // /landing with no scroll target at all.
-          { label: "Features", href: "/landing#features" },
-          { label: "Benchmark", href: "/landing#benchmark" },
-          {
-            label: "Tutorials",
-            href: user ? "/tutorials" : "/landing#tutorials",
-          },
-          { label: "Pricing", href: "/landing#pricing" },
-          { label: "Research", href: "/landing#research" },
-        ].map((link) => (
-          <Link
-            key={link.label}
-            href={link.href}
-            style={{
-              fontSize: 14,
-              color: "rgba(255,255,255,0.6)",
-              textDecoration: "none",
-              fontWeight: 500,
-              transition: "color 0.2s ease",
-            }}
-          >
-            {link.label}
-          </Link>
-        ))}
-      </div>
+      {/* Center nav links — active-state aware */}
+      <NavLinks tutorialsHref={user ? "/tutorials" : "/landing#tutorials"} />
 
       {/* Right side — auth state */}
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -138,13 +113,13 @@ export default async function Navbar() {
                   color: "#D85A30",
                   background: "rgba(216,90,48,0.12)",
                   border: "1px solid rgba(216,90,48,0.3)",
-                  borderRadius: 6,
-                  padding: "2px 8px",
+                  borderRadius: 999,
+                  padding: "3px 10px",
                   letterSpacing: 1,
                   textTransform: "uppercase",
                 }}
               >
-                Admin
+                ● Admin
               </span>
             )}
             {role === "premium" && (
@@ -156,17 +131,16 @@ export default async function Navbar() {
                   color: "#FBBF24",
                   background: "rgba(251,191,36,0.12)",
                   border: "1px solid rgba(251,191,36,0.3)",
-                  borderRadius: 6,
-                  padding: "2px 8px",
+                  borderRadius: 999,
+                  padding: "3px 10px",
                   letterSpacing: 1,
                   textTransform: "uppercase",
                 }}
               >
-                Premium
+                ★ Premium
               </span>
             )}
 
-            {/* Greeting */}
             <span
               className="nav-greeting"
               style={{
@@ -177,7 +151,6 @@ export default async function Navbar() {
               Hi, {firstName ?? "there"}
             </span>
 
-            {/* Dashboard link — routes premium/admin to their dashboard */}
             <Link
               href={
                 role === "admin"
@@ -186,15 +159,17 @@ export default async function Navbar() {
                     ? "/dashboard/premium"
                     : "/dashboard"
               }
+              className="nav-dashboard-link"
               style={{
                 padding: "8px 18px",
-                borderRadius: 8,
-                border: "1px solid rgba(127,119,221,0.35)",
-                background: "rgba(127,119,221,0.08)",
-                color: "#7F77DD",
+                borderRadius: 9,
+                border: "1px solid rgba(127,119,221,0.4)",
+                background: "rgba(127,119,221,0.1)",
+                color: "#9C94F0",
                 fontSize: 13,
                 fontWeight: 600,
                 textDecoration: "none",
+                transition: "all 0.2s ease",
               }}
             >
               Dashboard
@@ -208,9 +183,10 @@ export default async function Navbar() {
               href="/auth/login"
               style={{
                 fontSize: 13,
-                color: "rgba(255,255,255,0.6)",
+                color: "rgba(255,255,255,0.62)",
                 textDecoration: "none",
                 fontWeight: 500,
+                padding: "8px 12px",
               }}
             >
               Log In
@@ -222,6 +198,10 @@ export default async function Navbar() {
       <MobileMenu />
 
       <style>{`
+        .nav-dashboard-link:hover {
+          background: rgba(127,119,221,0.18) !important;
+          border-color: rgba(127,119,221,0.6) !important;
+        }
         @media (max-width: 768px) {
           .nav-center { display: none !important; }
           .nav-greeting { display: none !important; }
