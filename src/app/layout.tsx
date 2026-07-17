@@ -28,6 +28,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Md. Shafin Ahmed" }],
   icons: {
+    icon: "/icon",
     apple: "/logo.png",
   },
   openGraph: {
