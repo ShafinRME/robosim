@@ -99,7 +99,10 @@ export default async function Navbar() {
       <NavLinks tutorialsHref={user ? "/tutorials" : "/landing#tutorials"} />
 
       {/* Right side — auth state */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div
+        className="nav-right"
+        style={{ display: "flex", alignItems: "center", gap: 12 }}
+      >
         {user ? (
           <>
             <SimulatorButton isLoggedIn={true} cooldownUntil={cooldownUntil} />
@@ -195,7 +198,19 @@ export default async function Navbar() {
           </>
         )}
       </div>
-      <MobileMenu />
+      <MobileMenu
+        isLoggedIn={!!user}
+        firstName={firstName}
+        role={role as "normal" | "premium" | "admin"}
+        tutorialsHref={user ? "/tutorials" : "/landing#tutorials"}
+        dashboardHref={
+          role === "admin"
+            ? "/dashboard/admin"
+            : role === "premium"
+              ? "/dashboard/premium"
+              : "/dashboard"
+        }
+      />
 
       <style>{`
         .nav-dashboard-link:hover {
@@ -204,8 +219,7 @@ export default async function Navbar() {
         }
         @media (max-width: 768px) {
           .nav-center { display: none !important; }
-          .nav-greeting { display: none !important; }
-          .nav-role-badge { display: none !important; }
+          .nav-right { display: none !important; }
           .nav-root { padding: 0 16px !important; }
         }
       `}</style>

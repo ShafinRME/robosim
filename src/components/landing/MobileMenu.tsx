@@ -2,21 +2,40 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { logout } from "@/app/auth/actions";
 
 const NAV_LINKS = [
-  { label: "Features", href: "/#features" },
-  { label: "Benchmark", href: "/#benchmark" },
-  { label: "Tutorials", href: "/#tutorials" },
-  { label: "Pricing", href: "/#pricing" },
-  { label: "Research", href: "/#research" },
+  { label: "Features", href: "/landing#features" },
+  { label: "Benchmark", href: "/landing#benchmark" },
+  { label: "Pricing", href: "/landing#pricing" },
+  { label: "Research", href: "/landing#research" },
 ];
 
-export default function MobileMenu() {
+interface MobileMenuProps {
+  isLoggedIn: boolean;
+  firstName: string | null;
+  role: "normal" | "premium" | "admin";
+  tutorialsHref: string;
+  dashboardHref: string;
+}
+
+export default function MobileMenu({
+  isLoggedIn,
+  firstName,
+  role,
+  tutorialsHref,
+  dashboardHref,
+}: MobileMenuProps) {
   const [open, setOpen] = useState(false);
+
+  const links = [
+    ...NAV_LINKS.slice(0, 2),
+    { label: "Tutorials", href: tutorialsHref },
+    ...NAV_LINKS.slice(2),
+  ];
 
   return (
     <>
-      {/* Hamburger button — only visible on mobile */}
       <button
         onClick={() => setOpen((v) => !v)}
         style={{
@@ -68,25 +87,27 @@ export default function MobileMenu() {
         />
       </button>
 
-      {/* Dropdown menu */}
       {open && (
         <div
           style={{
             position: "fixed",
-            top: 64,
+            top: 66,
             left: 0,
             right: 0,
-            background: "rgba(10,10,10,0.97)",
+            height: "calc(100dvh - 66px)",
+            background: "rgba(10,10,10,0.98)",
             backdropFilter: "blur(20px)",
-            borderBottom: "1px solid rgba(127,119,221,0.2)",
+            borderTop: "1px solid rgba(127,119,221,0.2)",
             padding: "16px 20px 24px",
             zIndex: 999,
             display: "flex",
             flexDirection: "column",
             gap: 4,
+            overflowY: "auto",
+            WebkitOverflowScrolling: "touch",
           }}
         >
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <Link
               key={link.label}
               href={link.href}
@@ -114,37 +135,92 @@ export default function MobileMenu() {
             }}
           />
 
-          <Link
-            href="/auth/login"
-            onClick={() => setOpen(false)}
-            style={{
-              padding: "12px 16px",
-              borderRadius: 10,
-              fontSize: 15,
-              fontWeight: 500,
-              color: "rgba(255,255,255,0.6)",
-              textDecoration: "none",
-            }}
-          >
-            Log In
-          </Link>
-          <Link
-            href="/auth/signup"
-            onClick={() => setOpen(false)}
-            style={{
-              padding: "12px 16px",
-              borderRadius: 10,
-              fontSize: 14,
-              fontWeight: 700,
-              color: "#fff",
-              textDecoration: "none",
-              background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-              textAlign: "center",
-              boxShadow: "0 0 20px rgba(127,119,221,0.3)",
-            }}
-          >
-            Sign Up
-          </Link>
+          {isLoggedIn ? (
+            <>
+              <div
+                style={{
+                  padding: "8px 16px",
+                  fontSize: 13,
+                  color: "rgba(255,255,255,0.45)",
+                }}
+              >
+                {role === "admin" && "🛡 "}
+                {role === "premium" && "⭐ "}
+                Hi, {firstName ?? "there"}
+              </div>
+              <Link
+                href={dashboardHref}
+                onClick={() => setOpen(false)}
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  color: "#9C94F0",
+                  textDecoration: "none",
+                  border: "1px solid rgba(127,119,221,0.35)",
+                  background: "rgba(127,119,221,0.08)",
+                  textAlign: "center",
+                }}
+              >
+                Dashboard
+              </Link>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  logout();
+                }}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  color: "#EF4444",
+                  background: "rgba(239,68,68,0.08)",
+                  border: "1px solid rgba(239,68,68,0.25)",
+                  marginTop: 6,
+                  cursor: "pointer",
+                }}
+              >
+                Log Out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/auth/login"
+                onClick={() => setOpen(false)}
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  fontSize: 15,
+                  fontWeight: 500,
+                  color: "rgba(255,255,255,0.6)",
+                  textDecoration: "none",
+                }}
+              >
+                Log In
+              </Link>
+              <Link
+                href="/auth/signup"
+                onClick={() => setOpen(false)}
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: "#fff",
+                  textDecoration: "none",
+                  background: "linear-gradient(135deg, #7F77DD, #378ADD)",
+                  textAlign: "center",
+                  boxShadow: "0 0 20px rgba(127,119,221,0.3)",
+                }}
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
       )}
 
