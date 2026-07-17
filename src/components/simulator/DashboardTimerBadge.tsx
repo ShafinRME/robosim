@@ -93,20 +93,11 @@ export default function DashboardTimerBadge() {
           }}
           title="Back to Dashboard"
         >
-          <div
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 12,
-            }}
-          >
-            🦾
-          </div>
+          <img
+            src="/logo.png"
+            alt="RoboSim"
+            style={{ width: 22, height: 22, borderRadius: 6 }}
+          />
           <span
             style={{
               fontSize: 13,

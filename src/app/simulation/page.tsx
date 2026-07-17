@@ -80,11 +80,11 @@ const SimulatorCanvas = dynamic(
             style={{
               fontSize: "2.5rem",
               fontWeight: 700,
-              color: "#7F77DD",
               marginBottom: "12px",
             }}
           >
-            RoboSim
+            <span style={{ color: "#fff" }}>Robo</span>
+            <span style={{ color: "#378ADD" }}>Sim</span>
           </div>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "14px" }}>
             Loading 3D Engine...
