@@ -72,7 +72,7 @@ export default async function Navbar() {
         }}
       >
         <img
-          src="/logo.svg"
+          src="/logo.png"
           alt="RoboSim"
           style={{ width: 32, height: 32, borderRadius: 8 }}
         />
@@ -80,11 +80,11 @@ export default async function Navbar() {
           style={{
             fontSize: 18,
             fontWeight: 700,
-            color: "#fff",
             letterSpacing: -0.5,
           }}
         >
-          RoboSim
+          <span style={{ color: "#fff" }}>Robo</span>
+          <span style={{ color: "#378ADD" }}>Sim</span>
         </span>
       </Link>
 

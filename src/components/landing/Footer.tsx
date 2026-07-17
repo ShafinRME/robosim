@@ -89,7 +89,7 @@ export default function Footer() {
             }}
           >
             <img
-              src="/logo.svg"
+              src="/logo.png"
               alt="RoboSim"
               style={{ width: 36, height: 36, borderRadius: 10 }}
             />
@@ -97,11 +97,11 @@ export default function Footer() {
               style={{
                 fontSize: 20,
                 fontWeight: 800,
-                color: "#fff",
                 letterSpacing: -0.5,
               }}
             >
-              RoboSim
+              <span style={{ color: "#fff" }}>Robo</span>
+              <span style={{ color: "#378ADD" }}>Sim</span>
             </span>
           </div>
 

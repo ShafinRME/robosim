@@ -45,12 +45,13 @@ export default async function DashboardLayout({
           }}
         >
           <img
-            src="/logo.svg"
+            src="/logo.png"
             alt="RoboSim"
             style={{ width: 30, height: 30, borderRadius: 8 }}
           />
-          <span style={{ fontSize: 16, fontWeight: 700, color: "#fff" }}>
-            RoboSim
+          <span style={{ fontSize: 16, fontWeight: 700 }}>
+            <span style={{ color: "#fff" }}>Robo</span>
+            <span style={{ color: "#378ADD" }}>Sim</span>
           </span>
         </Link>
 

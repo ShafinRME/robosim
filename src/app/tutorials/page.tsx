@@ -105,12 +105,13 @@ export default async function TutorialsPage() {
             }}
           >
             <img
-              src="/logo.svg"
+              src="/logo.png"
               alt="RoboSim"
               style={{ width: 28, height: 28, borderRadius: 8 }}
             />
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>
-              RoboSim
+            <span style={{ fontSize: 15, fontWeight: 700 }}>
+              <span style={{ color: "#fff" }}>Robo</span>
+              <span style={{ color: "#378ADD" }}>Sim</span>
             </span>
           </a>
         </div>

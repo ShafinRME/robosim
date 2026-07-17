@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Md. Shafin Ahmed" }],
   icons: {
-    apple: "/logo.svg",
+    apple: "/logo.png",
   },
   openGraph: {
     title: "RoboSim — Browser-Based Robot Arm Simulator",
