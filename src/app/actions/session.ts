@@ -176,13 +176,22 @@ export async function heartbeatSessionAction(sessionId: string): Promise<void> {
 
   if (!session) return;
 
+  const now = new Date();
   const durationMinutes = Math.floor(
-    (Date.now() - new Date(session.started_at).getTime()) / 60000,
+    (now.getTime() - new Date(session.started_at).getTime()) / 60000,
   );
 
+  // last_heartbeat_at is the source of truth for "is this session actually
+  // still alive" — distinct from started_at, which only tells us when it
+  // began. A session with a stale heartbeat (tab closed, crash, phone
+  // sleep) gets lazily closed elsewhere using this timestamp, not now(),
+  // so recorded duration reflects real usage rather than dead time.
   await supabase
     .from("simulation_sessions")
-    .update({ duration_minutes: durationMinutes })
+    .update({
+      duration_minutes: durationMinutes,
+      last_heartbeat_at: now.toISOString(),
+    })
     .eq("id", sessionId)
     .eq("user_id", user.id);
 }
@@ -298,4 +307,73 @@ export async function checkSessionStatusAction(): Promise<{
     sessionStart: sessionActive ? limits.session_start : null,
     role,
   };
+}
+
+// ── Heartbeat for normal-tier sessions ────────────────────────────────────────
+// Unlike unlimited (premium/admin) sessions, normal-tier sessions aren't
+// tracked by session ID client-side — DashboardTimerBadge calls this by
+// user_id instead, matching the same lookup pattern endSessionAction()
+// already uses. Keeps last_heartbeat_at fresh so getActiveSessions() can
+// distinguish "still actually open in a browser" from "abandoned tab,
+// never got a chance to call endSessionAction."
+export async function heartbeatNormalSessionAction(): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  await supabase
+    .from("simulation_sessions")
+    .update({ last_heartbeat_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("ended_at", null);
+}
+
+// ── Update robot_used when the user switches robots mid-session ──────────────
+// startSessionAction() always inserts "ur5" as a session-start default
+// since the simulator's default robot is UR5 and the session begins
+// before any robot switch could happen. This keeps the DB record accurate
+// once the user actually picks a different robot, rather than leaving
+// every session permanently mislabeled "ur5" regardless of real usage.
+export async function updateSessionRobotAction(robotId: string): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  await supabase
+    .from("simulation_sessions")
+    .update({ robot_used: robotId })
+    .eq("user_id", user.id)
+    .is("ended_at", null);
+}
+
+// ── Update robot_used for unlimited (premium/admin) sessions ─────────────────
+// Unlike normal-tier sessions (matched by user_id + open row), unlimited
+// sessions are tracked by an explicit sessionId returned from
+// startUnlimitedSessionAction() — updating by ID here avoids any ambiguity
+// if a user somehow has multiple concurrent unlimited session rows.
+export async function updateUnlimitedSessionRobotAction(
+  sessionId: string,
+  robotId: string,
+): Promise<void> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  await supabase
+    .from("simulation_sessions")
+    .update({ robot_used: robotId })
+    .eq("id", sessionId)
+    .eq("user_id", user.id);
 }

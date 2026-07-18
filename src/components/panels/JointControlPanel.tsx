@@ -11,6 +11,7 @@ interface JointControlPanelProps {
   angles: number[];
   onAngleChange: (index: number, value: number) => void;
   onReset: () => void;
+  activeRobotId?: string;
 }
 
 const JOINT_COLORS = [
@@ -27,24 +28,31 @@ export default function JointControlPanel({
   angles,
   onAngleChange,
   onReset,
+  activeRobotId,
 }: JointControlPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  // Default collapsed on mobile — the panel otherwise dominates a small
+  // screen on load; the header's chevron acts as a pull-down trigger.
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 640,
+  );
 
   return (
     <>
-      <DashboardTimerBadge />
+      <DashboardTimerBadge activeRobotId={activeRobotId} />
 
       <motion.div
         initial={{ x: -100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         data-tutorial-id="joint-controls"
+        className="joint-control-panel"
         style={{
           position: "absolute",
           top: "76px",
           left: "20px",
           width: "280px",
           maxHeight: "calc(100vh - 100px)",
+          boxSizing: "border-box",
           background: "rgba(10, 10, 10, 0.85)",
           backdropFilter: "blur(16px)",
           border: "1px solid rgba(127, 119, 221, 0.3)",
@@ -260,6 +268,15 @@ export default function JointControlPanel({
       </motion.div>
 
       <style>{`
+        @media (max-width: 640px) {
+          .joint-control-panel {
+            top: 90px !important;
+            left: 12px !important;
+            width: calc(100vw - 24px) !important;
+            max-height: calc(100vh - 160px) !important;
+            box-sizing: border-box !important;
+          }
+        }
         .joint-panel-scroll::-webkit-scrollbar {
           width: 5px;
         }

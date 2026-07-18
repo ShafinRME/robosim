@@ -7,12 +7,19 @@ import { useSessionTimer } from "@/hooks/useSessionTimer";
 import {
   endSessionAction,
   checkSessionStatusAction,
+  heartbeatNormalSessionAction,
 } from "@/app/actions/session";
 import UnlimitedSessionTracker from "./UnlimitedSessionTracker";
 
 const BLINK_THRESHOLD_SECONDS = 3 * 60; // 3 minutes
 
-export default function DashboardTimerBadge() {
+interface DashboardTimerBadgeProps {
+  activeRobotId?: string;
+}
+
+export default function DashboardTimerBadge({
+  activeRobotId,
+}: DashboardTimerBadgeProps) {
   const router = useRouter();
   const [role, setRole] = useState<"normal" | "premium" | "admin" | null>(null);
   const [showExpiredOverlay, setShowExpiredOverlay] = useState(false);
@@ -25,6 +32,23 @@ export default function DashboardTimerBadge() {
       setTimeout(() => router.push("/dashboard"), 2500);
     },
   });
+
+  // Heartbeat every 60s while a normal-tier session is genuinely active —
+  // keeps last_heartbeat_at fresh so an abandoned tab (closed, crashed,
+  // device slept) gets correctly recognized as stale by
+  // getActiveSessions()'s lazy-cleanup, instead of showing as "active"
+  // indefinitely on the admin dashboard.
+  useEffect(() => {
+    if (role !== "normal") return;
+    if (timer.status !== "active" && timer.status !== "expiring") return;
+
+    heartbeatNormalSessionAction();
+    const interval = setInterval(() => {
+      heartbeatNormalSessionAction();
+    }, 60_000);
+
+    return () => clearInterval(interval);
+  }, [role, timer.status]);
 
   useEffect(() => {
     checkSessionStatusAction().then((res) => {
@@ -147,7 +171,7 @@ export default function DashboardTimerBadge() {
       </div>
 
       {role === "premium" || role === "admin" ? (
-        <UnlimitedSessionTracker />
+        <UnlimitedSessionTracker activeRobotId={activeRobotId} />
       ) : null}
 
       {showExpiredOverlay && (

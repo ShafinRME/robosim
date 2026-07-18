@@ -142,6 +142,42 @@ export async function getActiveSessions(): Promise<{
 
   const admin = getServiceClient();
 
+  // Lazy cleanup: a session is only genuinely "active" if its heartbeat
+  // is recent (heartbeat runs every 60s from the client, so >2 minutes
+  // stale means the tab was closed, crashed, or the device slept — no
+  // clean "end session" call ever fired). Close those here using their
+  // last known heartbeat as the real end time, not now(), so
+  // duration_minutes reflects actual usage rather than dead time. This
+  // mirrors the lazy membership-expiry pattern already used elsewhere.
+  const staleThreshold = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+
+  const { data: staleRows } = await admin
+    .from("simulation_sessions")
+    .select("id, started_at, last_heartbeat_at")
+    .is("ended_at", null)
+    .lt("last_heartbeat_at", staleThreshold);
+
+  if (staleRows && staleRows.length > 0) {
+    await Promise.all(
+      staleRows.map((row) =>
+        admin
+          .from("simulation_sessions")
+          .update({
+            ended_at: row.last_heartbeat_at,
+            duration_minutes: Math.max(
+              0,
+              Math.floor(
+                (new Date(row.last_heartbeat_at).getTime() -
+                  new Date(row.started_at).getTime()) /
+                  60000,
+              ),
+            ),
+          })
+          .eq("id", row.id),
+      ),
+    );
+  }
+
   const { data } = await admin
     .from("simulation_sessions")
     .select(

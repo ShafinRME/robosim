@@ -60,6 +60,7 @@ import { RobotConfig } from "@/types/robot";
 import { UR5 } from "@/config/robots";
 import { DHRobotArm } from "@/lib/dhGeometry";
 import SaveDesignButton from "@/components/simulator/SaveDesignButton";
+import { updateSessionRobotAction } from "@/app/actions/session";
 
 const SimulatorCanvas = dynamic(
   () => import("@/components/simulator/SimulatorCanvas"),
@@ -488,6 +489,10 @@ export default function Home() {
       stopTraj();
       setShowWorkspace(false);
       setSceneKey((k) => k + 1);
+      // Keep simulation_sessions.robot_used accurate — no-op for
+      // premium/admin (they have no matching open normal-tier row), so
+      // safe to call unconditionally here rather than gating on role.
+      updateSessionRobotAction(newConfig.id);
     });
 
   // Wire ref immediately after useRobotSwitcher — safe, runs every render
@@ -506,6 +511,7 @@ export default function Home() {
       setShowWorkspace(false);
       setSceneKey((k) => k + 1);
       closePanel("urdf");
+      updateSessionRobotAction(importedConfig.id);
     },
     [resetAngles, resetIK, clearWaypoints, stopTraj, closePanel],
   );
@@ -521,6 +527,7 @@ export default function Home() {
     stopTraj();
     setShowWorkspace(false);
     setSceneKey((k) => k + 1);
+    updateSessionRobotAction(UR5.id);
   }, [resetAngles, resetIK, clearWaypoints, stopTraj]);
 
   // ── 18d. Unified robot select ─────────────────────────────────────────────
@@ -536,6 +543,7 @@ export default function Home() {
         stopTraj();
         setShowWorkspace(false);
         setSceneKey((k) => k + 1);
+        updateSessionRobotAction(importedRobot.id);
       } else {
         setImportedRobot((prev) => {
           // keep importedRobot state but just switch away from it
@@ -657,6 +665,7 @@ export default function Home() {
       />
 
       <div
+        className="sim-status-row"
         style={{
           position: "absolute",
           top: "84px",
@@ -810,6 +819,7 @@ export default function Home() {
         angles={angles}
         onAngleChange={handleAngleChange}
         onReset={resetAngles}
+        activeRobotId={editableConfig.id}
       />
 
       <SidebarStrip
@@ -1158,6 +1168,12 @@ export default function Home() {
           }}
         />
       </SidebarPanel>
+
+      <style>{`
+        @media (max-width: 640px) {
+          .sim-status-row { display: none !important; }
+        }
+      `}</style>
     </main>
   );
 }

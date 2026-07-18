@@ -5,11 +5,18 @@ import {
   startUnlimitedSessionAction,
   heartbeatSessionAction,
   endUnlimitedSessionAction,
+  updateUnlimitedSessionRobotAction,
 } from "@/app/actions/session";
 
 const HEARTBEAT_INTERVAL_MS = 60 * 1000; // update every 1 minute
 
-export default function UnlimitedSessionTracker() {
+interface UnlimitedSessionTrackerProps {
+  activeRobotId?: string;
+}
+
+export default function UnlimitedSessionTracker({
+  activeRobotId,
+}: UnlimitedSessionTrackerProps) {
   const sessionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -34,6 +41,14 @@ export default function UnlimitedSessionTracker() {
       }
     };
   }, []);
+
+  // Keep simulation_sessions.robot_used accurate for premium/admin — fires
+  // whenever the active robot changes, once the session has actually
+  // started (sessionIdRef is set asynchronously above).
+  useEffect(() => {
+    if (!activeRobotId || !sessionIdRef.current) return;
+    updateUnlimitedSessionRobotAction(sessionIdRef.current, activeRobotId);
+  }, [activeRobotId]);
 
   return null;
 }

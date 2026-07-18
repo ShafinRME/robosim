@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 interface SimulatorButtonProps {
   isLoggedIn: boolean;
   cooldownUntil: string | null;
+  size?: "sm" | "lg";
 }
 
 function formatCountdown(ms: number): string {
@@ -22,7 +23,11 @@ function formatCountdown(ms: number): string {
 export default function SimulatorButton({
   isLoggedIn,
   cooldownUntil,
+  size = "sm",
 }: SimulatorButtonProps) {
+  const padding = size === "lg" ? "14px 28px" : "8px 16px";
+  const fontSize = size === "lg" ? 15 : 13;
+  const borderRadius = size === "lg" ? 12 : 9;
   const [msLeft, setMsLeft] = useState<number>(() => {
     if (!cooldownUntil) return 0;
     return Math.max(0, new Date(cooldownUntil).getTime() - Date.now());
@@ -52,11 +57,11 @@ export default function SimulatorButton({
           display: "inline-flex",
           alignItems: "center",
           gap: 7,
-          padding: "8px 16px",
-          borderRadius: 9,
+          padding,
+          borderRadius,
           background: "linear-gradient(135deg, #7F77DD, #378ADD)",
           color: "#fff",
-          fontSize: 13,
+          fontSize,
           fontWeight: 700,
           textDecoration: "none",
           boxShadow: "0 0 20px rgba(127,119,221,0.35)",
@@ -65,7 +70,7 @@ export default function SimulatorButton({
           whiteSpace: "nowrap",
         }}
       >
-        <span style={{ fontSize: 14 }}>🦾</span>
+        <span style={{ fontSize: fontSize + 1 }}>🦾</span>
         Launch Simulator
       </Link>
     );
@@ -80,12 +85,12 @@ export default function SimulatorButton({
           display: "inline-flex",
           alignItems: "center",
           gap: 7,
-          padding: "8px 16px",
-          borderRadius: 9,
+          padding,
+          borderRadius,
           background: "rgba(251,191,36,0.08)",
           border: "1px solid rgba(251,191,36,0.3)",
           color: "#FBBF24",
-          fontSize: 13,
+          fontSize,
           fontWeight: 700,
           cursor: "not-allowed",
           letterSpacing: 0.2,
@@ -93,7 +98,7 @@ export default function SimulatorButton({
           userSelect: "none",
         }}
       >
-        <span style={{ fontSize: 13 }}>⏱</span>
+        <span style={{ fontSize }}>⏱</span>
         {formatCountdown(msLeft)}
       </div>
     );
@@ -107,12 +112,12 @@ export default function SimulatorButton({
         display: "inline-flex",
         alignItems: "center",
         gap: 7,
-        padding: "8px 16px",
-        borderRadius: 9,
+        padding,
+        borderRadius,
         background: "rgba(29,158,117,0.12)",
         border: "1px solid rgba(29,158,117,0.4)",
         color: "#1D9E75",
-        fontSize: 13,
+        fontSize,
         fontWeight: 700,
         textDecoration: "none",
         boxShadow: "0 0 16px rgba(29,158,117,0.2)",

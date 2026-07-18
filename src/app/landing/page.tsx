@@ -17,14 +17,34 @@ export default async function LandingPage() {
 
   let defaultName = "";
   const defaultEmail = user?.email ?? "";
+  let cooldownUntil: string | null = null;
+
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("first_name, last_name")
+      .select("first_name, last_name, role")
       .eq("id", user.id)
       .single();
     if (profile)
       defaultName = `${profile.first_name} ${profile.last_name}`.trim();
+
+    // Only normal-tier users have a cooldown — matches the same lookup
+    // Navbar.tsx does, kept in sync so Hero's button shows the identical
+    // state as the nav's Launch Simulator button.
+    if (profile?.role === "normal") {
+      const { data: limits } = await supabase
+        .from("session_limits")
+        .select("cooldown_until")
+        .eq("user_id", user.id)
+        .single();
+
+      if (limits?.cooldown_until) {
+        const cooldownEnd = new Date(limits.cooldown_until);
+        if (cooldownEnd > new Date()) {
+          cooldownUntil = limits.cooldown_until;
+        }
+      }
+    }
   }
 
   return (
@@ -41,7 +61,7 @@ export default async function LandingPage() {
 
       <main style={{ paddingTop: 64 }}>
         {/* Hero — full viewport Three.js */}
-        <Hero />
+        <Hero isLoggedIn={!!user} cooldownUntil={cooldownUntil} />
 
         {/* Features — 20+ panels showcase */}
         <Features />
@@ -507,7 +527,7 @@ export default async function LandingPage() {
                   textTransform: "uppercase",
                 }}
               >
-                We`&apos;`re Listening
+                We&apos;re Listening
               </span>
             </div>
             <h2

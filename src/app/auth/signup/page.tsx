@@ -90,7 +90,7 @@ export default async function SignupPage({
         action={signup}
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
-        <div style={{ display: "flex", gap: 12 }}>
+        <div className="signup-name-row" style={{ display: "flex", gap: 12 }}>
           <Field name="firstName" label="First Name" required />
           <Field name="lastName" label="Last Name" required />
         </div>
@@ -122,6 +122,14 @@ export default async function SignupPage({
           Log in
         </Link>
       </p>
+
+      <style>{`
+        @media (max-width: 480px) {
+          .signup-name-row {
+            flex-direction: column !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

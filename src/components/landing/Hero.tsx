@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import SimulatorButton from "./SimulatorButton";
 
 const HeroCanvas = dynamic(() => import("./HeroCanvas"), {
   ssr: false,
@@ -27,7 +28,12 @@ const PILLS = [
   { icon: "🐍", text: "Python Bridge" },
 ];
 
-export default function Hero() {
+interface HeroProps {
+  isLoggedIn: boolean;
+  cooldownUntil: string | null;
+}
+
+export default function Hero({ isLoggedIn, cooldownUntil }: HeroProps) {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -171,28 +177,14 @@ export default function Hero() {
               marginBottom: 48,
             }}
           >
-            <Link
-              href="/"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "14px 28px",
-                borderRadius: 12,
-                background: "linear-gradient(135deg, #7F77DD, #378ADD)",
-                color: "#fff",
-                fontSize: 15,
-                fontWeight: 700,
-                textDecoration: "none",
-                boxShadow: "0 0 30px rgba(127,119,221,0.4)",
-                transition: "all 0.2s ease",
-              }}
-            >
-              🚀 Launch Simulator
-            </Link>
+            <SimulatorButton
+              isLoggedIn={isLoggedIn}
+              cooldownUntil={cooldownUntil}
+              size="lg"
+            />
 
             <Link
-              href="/auth/signup"
+              href={isLoggedIn ? "/tutorials" : "/auth/signup"}
               style={{
                 display: "inline-flex",
                 alignItems: "center",

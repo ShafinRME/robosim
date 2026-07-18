@@ -68,14 +68,23 @@ export default function FeedbackForm({
     >
       <form action={handleSubmit}>
         {/* Category picker */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <div
+          className="feedback-category-row"
+          style={{
+            display: "flex",
+            gap: 8,
+            marginBottom: 16,
+            flexWrap: "wrap",
+          }}
+        >
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}
               type="button"
               onClick={() => setCategory(cat.value)}
               style={{
-                flex: 1,
+                flex: "1 1 auto",
+                minWidth: 0,
                 padding: "9px 8px",
                 borderRadius: 9,
                 border:
@@ -90,6 +99,8 @@ export default function FeedbackForm({
                 fontWeight: 600,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
               }}
             >
               {cat.label}
@@ -98,7 +109,10 @@ export default function FeedbackForm({
         </div>
         <input type="hidden" name="category" value={category} />
 
-        <div style={{ display: "flex", gap: 10, marginBottom: 6 }}>
+        <div
+          className="feedback-name-email-row"
+          style={{ display: "flex", gap: 10, marginBottom: 6 }}
+        >
           <input
             name="name"
             defaultValue={defaultName}
@@ -224,6 +238,21 @@ export default function FeedbackForm({
           {isPending ? "Sending..." : "Send Feedback"}
         </button>
       </form>
+
+      <style>{`
+        @media (max-width: 480px) {
+          .feedback-name-email-row {
+            flex-direction: column !important;
+          }
+          .feedback-category-row {
+            flex-wrap: wrap !important;
+          }
+          .feedback-category-row button {
+            flex: 1 1 calc(50% - 4px) !important;
+            font-size: 10px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

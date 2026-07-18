@@ -188,9 +188,20 @@ export default function RobotSelectorPanel({
           0%, 100% { box-shadow: 0 0 12px rgba(127,119,221,0.08); }
           50%       { box-shadow: 0 0 20px rgba(127,119,221,0.18); }
         }
+        @media (max-width: 640px) {
+          .robot-selector-label { display: none !important; }
+          .robot-selector-text { display: none !important; }
+          .robot-selector-bar { top: 12px !important; gap: 4px !important; }
+        }
+        .robot-selector-bar::-webkit-scrollbar { height: 4px; }
+        .robot-selector-bar::-webkit-scrollbar-thumb {
+          background: rgba(127,119,221,0.35);
+          border-radius: 3px;
+        }
       `}</style>
 
       <div
+        className="robot-selector-bar"
         style={{
           position: "absolute",
           top: "24px",
@@ -207,10 +218,14 @@ export default function RobotSelectorPanel({
           padding: "6px",
           zIndex: 40,
           animation: "selectorGlow 3s ease-in-out infinite",
+          maxWidth: "calc(100vw - 24px)",
+          overflowX: "auto",
+          WebkitOverflowScrolling: "touch",
         }}
       >
-        {/* Label */}
+        {/* Label — hidden on mobile to save space */}
         <div
+          className="robot-selector-label"
           style={{
             fontSize: "10px",
             fontWeight: 700,
@@ -279,8 +294,12 @@ export default function RobotSelectorPanel({
                 {icon}
               </div>
 
-              {/* Name + desc */}
-              <div style={{ textAlign: "left" }}>
+              {/* Name + desc — hidden on mobile, DOF badge stays as the
+                  only identifier to keep the strip scrollable but compact */}
+              <div
+                className="robot-selector-text"
+                style={{ textAlign: "left" }}
+              >
                 <div
                   style={{
                     fontSize: "12px",
