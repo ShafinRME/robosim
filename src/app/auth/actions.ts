@@ -29,7 +29,15 @@ export async function signup(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/auth/signup?error=${encodeURIComponent(error.message)}`);
+    console.error("[SIGNUP] Supabase signUp error:", {
+      message: error.message,
+      status: error.status,
+      code: error.code,
+      name: error.name,
+    });
+    redirect(
+      `/auth/signup?error=${encodeURIComponent(error.message || "Signup failed — please try again")}`,
+    );
   }
 
   // Fire-and-forget: a failed welcome email must never block signup.
