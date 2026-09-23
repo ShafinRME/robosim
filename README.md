@@ -2,7 +2,7 @@
 
 > A free, interactive robot arm simulator running entirely in the browser. Built with Three.js and Next.js by a Robotics & Mechatronics Engineer.
 
-🔗 **Live Demo:** _coming soon_
+🔗 **Live Demo:** https://robosim-bd.vercel.app/landing
 
 ---
 
@@ -124,4 +124,4 @@ Environment variables (Supabase + Resend) are required — see `src/lib/supabase
 ## Author
 
 **Md. Shafin Ahmed** — Full Stack Developer & Robotics Engineer
-[GitHub](https://github.com/ShafinRME) · [LinkedIn](#) · [Portfolio](#)
+[GitHub](https://github.com/ShafinRME) · [LinkedIn](http://www.linkedin.com/in/mdshafinahmed) · [Portfolio](https://shafin-ahmed.vercel.app/)
