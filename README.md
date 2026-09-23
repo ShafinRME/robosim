@@ -1,6 +1,6 @@
 # RoboSim — Browser-based Robot Arm Simulator
 
-> A free, interactive 6-DOF robot arm simulator running entirely in the browser. Built with Three.js and Next.js by a Robotics & Mechatronics Engineer.
+> A free, interactive robot arm simulator running entirely in the browser. Built with Three.js and Next.js by a Robotics & Mechatronics Engineer.
 
 🔗 **Live Demo:** _coming soon_
 
@@ -8,45 +8,97 @@
 
 ## What is RoboSim?
 
-RoboSim lets you control a 6-joint robot arm in 3D, visualize forward and inverse kinematics, write movement scripts, and learn robotics — all inside your browser with zero installation.
+RoboSim lets you control robot arms in 3D, visualize forward and inverse kinematics, plan trajectories, run benchmarks, and learn robotics through a 10-lesson curriculum — all inside your browser with zero installation.
 
 ---
 
 ## Features
 
-- 6-DOF arm with real-time 3D rendering (Three.js)
-- Forward kinematics — control each joint angle live
-- Inverse kinematics solver with animated iteration
-- Monaco code editor — write robot movement scripts
-- Trajectory planner with waypoints and playback
-- Collision detection with obstacle boxes
-- Multiple robot presets (UR5, SCARA, 3-DOF planar)
-- Shareable pose URLs
-- Interactive tutorial mode
-- Dark / light mode
+### 3D Simulation
+- Live 3D robot arm rendering with orbit/zoom/pan camera (Three.js)
+- 3 built-in robots: **UR5 (6-DOF)**, **SCARA (4-DOF)**, **3-DOF Planar**
+- **URDF import** — drag-and-drop `.urdf`/`.xml`, parses revolute/prismatic/continuous joints with per-joint limit preview
+- Per-joint sliders with color-coded ranges, live degree readouts, and reset-to-home
+- **Multi-robot mode** — up to 5 arm instances in one scene with per-instance colors and offsets
+- DH coordinate-frame visualizer, workspace point-cloud preview, IK target marker, and ghost arms for alternate IK solutions
+
+### Kinematics & Analysis
+- **Forward kinematics** — live end-effector position (X/Y/Z) and orientation (roll/pitch/yaw)
+- **Inverse kinematics** — Damped Least Squares solver with animated convergence, iteration/error stats, and up to **5 simultaneous ghost-arm solutions**
+- **DH parameter editor** — inline-edit a, d, α, θ₀ with validation, reset, and JSON export
+- **Jacobian panel** — live 3×n matrix, manipulability, condition number, and rank metrics
+- **Singularity detection** — wrist/elbow/shoulder classification with an auto-avoidance toggle
+- **Orientation panel** — Euler angles, quaternions, axis-angle, rotation matrix, and gimbal-lock warnings
+
+### Motion & Dynamics
+- **Trajectory planner** — waypoints with 4 motion profiles (min-jerk, trapezoidal, cubic, linear) and 0.25×–4× playback
+- **Pick & place sequencer** — 8-step automated approach→grip→place sequence with run/pause/stop controls
+- **Gripper control** with object follow between pick and place markers
+- **Dynamics panel + live graphs** — per-joint torque, velocity, acceleration vs hardware limits with power readout and limit-violation badges
+- **Collision detection** — self/ground/workspace collisions with severity levels driving live link coloring
+- **Performance monitor** — cycle-time stats, motion smoothness score, per-joint utilization
+
+### Sensors & Export
+- **Sensor simulation** — proximity (multi-target), force/torque (Jᵀ-derived with overload warning), and quadrature encoders (resolution + noise)
+- **Data recording** — capture joint angles, EE poses, and dynamics to **CSV export**
+- **Python bridge** — generate `.py` scripts, Jupyter notebooks, and IEEE-ready matplotlib figures from recorded sessions
+- **ROS2 bridge** — generate publisher node, launch file, minimal URDF, and JointState snapshots with live message preview
+- **Workspace comparison** — Monte Carlo sampling per robot with reach/volume stats and **PLY export** (MeshLab/CloudCompare ready)
+- **Benchmark suite** — IK, workspace, smoothness, and manipulability benchmarks with configurable sample counts and **JSON report export**
+
+### Learning
+- **10-lesson tutorial curriculum** (Coordinate Frames → DH → FK → IK → Workspace → Singularities → Trajectory → Dynamics → Sensors → Capstone robot design) with prerequisite-locked unlocking, server-graded quizzes + hands-on tasks, and per-lesson scores
+- **Interactive in-simulator spotlight tours** (FK, IK, Singularities) with step validation
+- **Theory reference** — searchable KaTeX formula cards that auto-expand based on the open panel
+- **Skill challenges** — 5 repeatable challenges with live progress, streaks, and scores
+- **PDF completion certificate** (`/api/certificate`) when all 10 tutorials are passed
+
+### Accounts, Membership & Payments
+- Supabase auth: **signup, login, logout, forgot/reset password** with email confirmation and retry-with-backoff
+- Three roles: **normal (free)**, **premium**, **admin** — enforced in middleware, pages, and server actions
+- Free tier: 45-minute simulation sessions with a 6-hour cooldown (cooldown enforced in middleware)
+- Premium tier: unlimited sessions with heartbeat tracking, usage stats, benchmark history, and research data export
+- **bKash manual payment flow** — transaction ID submission with global duplicate-TXN anti-fraud check → admin approval → 30-day membership (renewals stack on current expiry)
+- Membership **auto-downgrade on expiry** (middleware + dashboard + server action) with `?expired=true` banners and a **cron job that emails a 3-day expiry warning**
+
+### Dashboards
+- **Free dashboard** — profile, session start/continue/cooldown states, tutorial progress, session history, upgrade CTA
+- **Premium dashboard** — usage stats, tutorial achievements, research export, benchmark history, payment history
+- **Admin dashboard** — user management (role changes), active session monitoring, payment approval/rejection, review moderation, feedback inbox, announcement composer (bulk email by audience), and analytics charts (sessions/day, role distribution, tutorial completion, avg duration, revenue)
+
+### Public Site
+- Landing page with 3D hero, feature grid, pricing, benchmark showcase, tutorial previews
+- **Reviews** — 1–5★ submission with admin moderation before public display
+- **Feedback** — bug/feature/general submissions with rate limiting
+- SEO: `robots.txt`, `sitemap.xml`, Open Graph/Twitter metadata
+
+### UI
+- Dark / light mode, responsive mobile navbar, keyboard shortcut per panel, session timer badge
 
 ---
 
 ## Tech Stack
 
-| Layer       | Technology                    |
-| ----------- | ----------------------------- |
-| Frontend    | Next.js 14, React, TypeScript |
-| 3D Engine   | Three.js                      |
-| Styling     | Tailwind CSS, Shadcn/UI       |
-| Math        | math.js, KaTeX                |
-| Code Editor | Monaco Editor                 |
-| Deployment  | Vercel                        |
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| 3D Engine | Three.js |
+| Styling | Tailwind CSS 4, shadcn/ui, Radix UI, Framer Motion |
+| Auth / DB | Supabase (`@supabase/ssr`, `@supabase/supabase-js`) |
+| Math | math.js, KaTeX |
+| Charts / PDF | Recharts, `@react-pdf/renderer` |
+| Email | Resend |
+| Deployment | Vercel (with cron for expiry warnings) |
 
 ---
 
 ## Branch Strategy
 
-| Branch        | Purpose                                        |
-| ------------- | ---------------------------------------------- |
-| `main`        | Production only — deployed to Vercel           |
-| `development` | Stable integration branch                      |
-| `feat/xxx`    | Feature branches — all daily work happens here |
+| Branch | Purpose |
+| --- | --- |
+| `main` | Production only — deployed to Vercel |
+| `development` | Stable integration branch |
+| `feat/xxx` | Feature branches — all daily work happens here |
 
 ---
 
@@ -59,6 +111,8 @@ npm install
 npm run dev
 ```
 
+Environment variables (Supabase + Resend) are required — see `src/lib/supabase` and `src/lib/email` for the expected names.
+
 ---
 
 ## Project Status
@@ -69,5 +123,5 @@ npm run dev
 
 ## Author
 
-**Md. Shafin Ahmed** — Full Stack Developer & Robotics Engineer  
+**Md. Shafin Ahmed** — Full Stack Developer & Robotics Engineer
 [GitHub](https://github.com/ShafinRME) · [LinkedIn](#) · [Portfolio](#)
