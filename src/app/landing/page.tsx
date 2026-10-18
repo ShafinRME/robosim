@@ -6,21 +6,21 @@ import BenchmarkShowcase from "@/components/landing/BenchmarkShowcase";
 import FeedbackForm from "@/components/landing/FeedbackForm";
 import Footer from "@/components/landing/Footer";
 import SmoothHashScroll from "@/components/landing/SmoothHashScroll";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import Link from "next/link";
 
 export default async function LandingPage() {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   let defaultName = "";
   const defaultEmail = user?.email ?? "";
   let cooldownUntil: string | null = null;
 
   if (user) {
-    const { data: profile } = await supabase
+    const { data: profile } = await db
       .from("profiles")
       .select("first_name, last_name, role")
       .eq("id", user.id)
@@ -32,7 +32,7 @@ export default async function LandingPage() {
     // Navbar.tsx does, kept in sync so Hero's button shows the identical
     // state as the nav's Launch Simulator button.
     if (profile?.role === "normal") {
-      const { data: limits } = await supabase
+      const { data: limits } = await db
         .from("session_limits")
         .select("cooldown_until")
         .eq("user_id", user.id)

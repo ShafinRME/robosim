@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { getServiceClient } from "@/lib/db/service";
 import { sendEmail } from "@/lib/email/send";
 import { expiryWarningEmailTemplate } from "@/lib/email/templates";
 
@@ -8,14 +8,11 @@ import { expiryWarningEmailTemplate } from "@/lib/email/templates";
 // falls into the query once — avoids needing a "warning_sent" DB column.
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const admin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!,
-  );
+  const admin = getServiceClient();
 
   const now = Date.now();
   const windowStart = new Date(now + 3 * 24 * 60 * 60 * 1000).toISOString();

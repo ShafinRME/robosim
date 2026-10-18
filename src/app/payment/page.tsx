@@ -1,17 +1,17 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import PaymentForm from "@/components/payment/PaymentForm";
 
 export default async function PaymentPage() {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) redirect("/auth/login?redirect=/payment");
 
   // Check if already premium — no point showing payment page
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role, first_name")
     .eq("id", user.id)
@@ -26,7 +26,7 @@ export default async function PaymentPage() {
   let currentExpiresAt: string | null = null;
 
   if (profile?.role === "premium") {
-    const { data: activeMembership } = await supabase
+    const { data: activeMembership } = await db
       .from("memberships")
       .select("expires_at")
       .eq("user_id", user.id)
@@ -45,7 +45,7 @@ export default async function PaymentPage() {
 
   // Check for already pending payment — prevent duplicate submissions
   // (applies to both first-time and renewal payments)
-  const { data: pendingPayment } = await supabase
+  const { data: pendingPayment } = await db
     .from("payments")
     .select("id, submitted_at, status")
     .eq("user_id", user.id)

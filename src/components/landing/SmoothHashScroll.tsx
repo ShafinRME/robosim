@@ -13,8 +13,8 @@ export default function SmoothHashScroll() {
     const hash = window.location.hash;
     if (!hash) return;
 
-    // Guard against non-ID hashes reaching querySelector — Supabase (and
-    // other auth providers) append error payloads to the URL fragment on
+    // Guard against non-ID hashes reaching querySelector — auth providers
+    // can append error payloads to the URL fragment on
     // failed callbacks, e.g. "#error=access_denied&error_code=otp_expired",
     // which is not valid CSS selector syntax and throws if passed directly.
     // A real section-jump hash is always a simple #identifier.

@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 export interface PremiumStats {
   totalSessions: number;
@@ -9,11 +9,11 @@ export interface PremiumStats {
 }
 
 export async function getPremiumStats(): Promise<PremiumStats> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return { totalSessions: 0, totalMinutes: 0, benchmarkCount: 0 };
@@ -22,7 +22,7 @@ export async function getPremiumStats(): Promise<PremiumStats> {
   // Aggregate session stats — count + sum duration in one query using RPC
   // would be ideal, but for now two lightweight queries keep this simple
   // and readable without needing a Postgres function.
-  const { data: sessions, count } = await supabase
+  const { data: sessions, count } = await db
     .from("simulation_sessions")
     .select("duration_minutes", { count: "exact" })
     .eq("user_id", user.id)
@@ -33,7 +33,7 @@ export async function getPremiumStats(): Promise<PremiumStats> {
     0,
   );
 
-  const { count: benchmarkCount } = await supabase
+  const { count: benchmarkCount } = await db
     .from("robot_designs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
@@ -51,17 +51,17 @@ export async function exportResearchData(): Promise<{
   error?: string;
   data?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return { success: false, error: "Not authenticated" };
   }
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role")
     .eq("id", user.id)
@@ -75,13 +75,13 @@ export async function exportResearchData(): Promise<{
   }
 
   const [sessionsRes, tutorialRes, testsRes] = await Promise.all([
-    supabase
+    db
       .from("simulation_sessions")
       .select("*")
       .eq("user_id", user.id)
       .order("started_at", { ascending: false }),
-    supabase.from("tutorial_progress").select("*").eq("user_id", user.id),
-    supabase.from("test_submissions").select("*").eq("user_id", user.id),
+    db.from("tutorial_progress").select("*").eq("user_id", user.id),
+    db.from("test_submissions").select("*").eq("user_id", user.id),
   ]);
 
   const exportBundle = {
@@ -125,23 +125,23 @@ export async function getUserPaymentHistory(): Promise<{
   membership?: MembershipInfo | null;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
   const [paymentsRes, membershipRes] = await Promise.all([
-    supabase
+    db
       .from("payments")
       .select(
         "id, amount_bdt, premium_amount_bdt, coffee_amount_bdt, bkash_number, transaction_id, status, rejection_reason, submitted_at, reviewed_at",
       )
       .eq("user_id", user.id)
       .order("submitted_at", { ascending: false }),
-    supabase
+    db
       .from("memberships")
       .select("started_at, expires_at, is_active")
       .eq("user_id", user.id)

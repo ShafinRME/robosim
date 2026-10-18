@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { renderCertificatePdf } from "@/lib/certificate/generateCertificate";
 
 export async function GET() {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
@@ -16,7 +16,7 @@ export async function GET() {
   // Re-verify completion server-side against the capstone (tutorial 10)
   // row — never trust that the client reached this route because the UI
   // showed a "Course Complete" banner.
-  const { data: capstoneRow } = await supabase
+  const { data: capstoneRow } = await db
     .from("tutorial_progress")
     .select("id, completed_at")
     .eq("user_id", user.id)
@@ -31,7 +31,7 @@ export async function GET() {
     );
   }
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("first_name, last_name")
     .eq("id", user.id)

@@ -100,7 +100,7 @@ export default async function SignupPage({
           name="password"
           label="Password"
           required
-          minLength={6}
+          minLength={8}
         />
 
         <Field name="university" label="University" required />

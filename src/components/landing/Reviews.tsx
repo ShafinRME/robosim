@@ -1,5 +1,5 @@
 import { getApprovedReviews } from "@/app/actions/reviews";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import StarRating from "./StarRating";
 import ReviewForm from "./ReviewForm";
 
@@ -11,10 +11,10 @@ function getAvatarColor(name: string): string {
 }
 
 export default async function Reviews() {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   const reviews = await getApprovedReviews();
   const avgRating =

@@ -1,5 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { getTutorialByNumber } from "@/config/tutorials";
 import Tutorial1 from "@/components/tutorial/lessons/Tutorial1";
 import Tutorial2 from "@/components/tutorial/lessons/Tutorial2";
@@ -25,10 +25,10 @@ export default async function TutorialPage({
   const tutorial = getTutorialByNumber(tutorialNumber);
   if (!tutorial) notFound();
 
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) redirect(`/auth/login?redirect=/tutorials/${tutorialNumber}`);
 
@@ -36,7 +36,7 @@ export default async function TutorialPage({
   // done here too so a locked tutorial's page never even renders for a
   // user who navigated here directly via URL.
   if (tutorial.prerequisiteNumbers.length > 0) {
-    const { data: completedRows } = await supabase
+    const { data: completedRows } = await db
       .from("tutorial_progress")
       .select("tutorial_number")
       .eq("user_id", user.id)

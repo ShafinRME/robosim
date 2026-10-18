@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 // ── Start a new session ───────────────────────────────────────────────────────
 export async function startSessionAction(): Promise<{
@@ -8,16 +8,16 @@ export async function startSessionAction(): Promise<{
   error?: string;
   cooldownUntil?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
   // Check existing session_limits row
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("session_limits")
     .select("*")
     .eq("user_id", user.id)
@@ -39,7 +39,7 @@ export async function startSessionAction(): Promise<{
 
   if (existing) {
     // Update existing row — new session started
-    await supabase
+    await db
       .from("session_limits")
       .update({
         session_start: now,
@@ -49,7 +49,7 @@ export async function startSessionAction(): Promise<{
       .eq("user_id", user.id);
   } else {
     // First ever session — create row
-    await supabase.from("session_limits").insert({
+    await db.from("session_limits").insert({
       user_id: user.id,
       session_start: now,
       session_end: null,
@@ -59,7 +59,7 @@ export async function startSessionAction(): Promise<{
   }
 
   // Also log to simulation_sessions
-  await supabase.from("simulation_sessions").insert({
+  await db.from("simulation_sessions").insert({
     user_id: user.id,
     started_at: now,
     robot_used: "ur5",
@@ -73,15 +73,15 @@ export async function endSessionAction(): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("session_limits")
     .select("*")
     .eq("user_id", user.id)
@@ -104,7 +104,7 @@ export async function endSessionAction(): Promise<{
     now.getTime() + 6 * 60 * 60 * 1000,
   ).toISOString();
 
-  await supabase
+  await db
     .from("session_limits")
     .update({
       session_end: now.toISOString(),
@@ -114,7 +114,7 @@ export async function endSessionAction(): Promise<{
     .eq("user_id", user.id);
 
   // Update simulation_sessions — close the open session
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({
       ended_at: now.toISOString(),
@@ -132,15 +132,15 @@ export async function startUnlimitedSessionAction(): Promise<{
   sessionId?: string;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("simulation_sessions")
     .insert({
       user_id: user.id,
@@ -159,15 +159,15 @@ export async function startUnlimitedSessionAction(): Promise<{
 
 // ── Heartbeat: keep duration_minutes reasonably fresh for premium sessions ────
 export async function heartbeatSessionAction(sessionId: string): Promise<void> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return;
 
-  const { data: session } = await supabase
+  const { data: session } = await db
     .from("simulation_sessions")
     .select("started_at")
     .eq("id", sessionId)
@@ -186,7 +186,7 @@ export async function heartbeatSessionAction(sessionId: string): Promise<void> {
   // began. A session with a stale heartbeat (tab closed, crash, phone
   // sleep) gets lazily closed elsewhere using this timestamp, not now(),
   // so recorded duration reflects real usage rather than dead time.
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({
       duration_minutes: durationMinutes,
@@ -200,15 +200,15 @@ export async function heartbeatSessionAction(sessionId: string): Promise<void> {
 export async function endUnlimitedSessionAction(
   sessionId: string,
 ): Promise<void> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return;
 
-  const { data: session } = await supabase
+  const { data: session } = await db
     .from("simulation_sessions")
     .select("started_at")
     .eq("id", sessionId)
@@ -221,7 +221,7 @@ export async function endUnlimitedSessionAction(
     (Date.now() - new Date(session.started_at).getTime()) / 60000,
   );
 
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({
       ended_at: new Date().toISOString(),
@@ -240,11 +240,11 @@ export async function checkSessionStatusAction(): Promise<{
   role: "normal" | "premium" | "admin";
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return {
@@ -258,7 +258,7 @@ export async function checkSessionStatusAction(): Promise<{
   }
 
   // Get role from profiles table
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role")
     .eq("id", user.id)
@@ -278,7 +278,7 @@ export async function checkSessionStatusAction(): Promise<{
   }
 
   // Check session_limits for normal users
-  const { data: limits } = await supabase
+  const { data: limits } = await db
     .from("session_limits")
     .select("*")
     .eq("user_id", user.id)
@@ -317,15 +317,15 @@ export async function checkSessionStatusAction(): Promise<{
 // distinguish "still actually open in a browser" from "abandoned tab,
 // never got a chance to call endSessionAction."
 export async function heartbeatNormalSessionAction(): Promise<void> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return;
 
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({ last_heartbeat_at: new Date().toISOString() })
     .eq("user_id", user.id)
@@ -339,15 +339,15 @@ export async function heartbeatNormalSessionAction(): Promise<void> {
 // once the user actually picks a different robot, rather than leaving
 // every session permanently mislabeled "ur5" regardless of real usage.
 export async function updateSessionRobotAction(robotId: string): Promise<void> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return;
 
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({ robot_used: robotId })
     .eq("user_id", user.id)
@@ -363,15 +363,15 @@ export async function updateUnlimitedSessionRobotAction(
   sessionId: string,
   robotId: string,
 ): Promise<void> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return;
 
-  await supabase
+  await db
     .from("simulation_sessions")
     .update({ robot_used: robotId })
     .eq("id", sessionId)

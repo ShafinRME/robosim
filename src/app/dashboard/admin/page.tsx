@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/admin-guard";
+import { requireAdmin } from "@/lib/auth/admin-guard";
 import { getAdminOverview, getAdminAnalytics } from "@/app/actions/admin";
 import OverviewCards from "@/components/admin/OverviewCards";
 import UserManagementTable from "@/components/admin/UserManagementTable";

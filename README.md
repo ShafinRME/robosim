@@ -54,7 +54,7 @@ RoboSim lets you control robot arms in 3D, visualize forward and inverse kinemat
 - **PDF completion certificate** (`/api/certificate`) when all 10 tutorials are passed
 
 ### Accounts, Membership & Payments
-- Supabase auth: **signup, login, logout, forgot/reset password** with email confirmation and retry-with-backoff
+- PostgreSQL-backed auth: **signup, login, logout, forgot/reset password** with email verification, hashed passwords, revocable sessions, and persistent rate limits
 - Three roles: **normal (free)**, **premium**, **admin** — enforced in middleware, pages, and server actions
 - Free tier: 45-minute simulation sessions with a 6-hour cooldown (cooldown enforced in middleware)
 - Premium tier: unlimited sessions with heartbeat tracking, usage stats, benchmark history, and research data export
@@ -84,7 +84,7 @@ RoboSim lets you control robot arms in 3D, visualize forward and inverse kinemat
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | 3D Engine | Three.js |
 | Styling | Tailwind CSS 4, shadcn/ui, Radix UI, Framer Motion |
-| Auth / DB | Supabase (`@supabase/ssr`, `@supabase/supabase-js`) |
+| Auth / DB | Neon PostgreSQL (`@neondatabase/serverless`), server-side session authentication |
 | Math | math.js, KaTeX |
 | Charts / PDF | Recharts, `@react-pdf/renderer` |
 | Email | Resend |
@@ -111,7 +111,32 @@ npm install
 npm run dev
 ```
 
-Environment variables (Supabase + Resend) are required — see `src/lib/supabase` and `src/lib/email` for the expected names.
+Use Node.js 22.14 or newer. Copy `.env.example` to `.env.local`, then set both Neon connection strings and the existing Resend email settings. `APP_URL` must be your public HTTPS origin in production; for local development it defaults to `http://localhost:3001`.
+
+```bash
+pnpm install
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+The migration creates a fresh application schema. It does not copy Supabase users or data, and refuses to overwrite existing application tables without migration history. The migration and seed scripts can be rerun: the migration verifies its checksum, and the seed preserves existing account passwords and membership dates.
+
+The seed creates `admin@robosim.local`, `normal@robosim.local`, and `premium@robosim.local`. Random passwords are saved to `.seed-accounts.local.json`, which is git-ignored. All three seed accounts are verified. The premium account gets a 30-day membership. These `.local` accounts are for testing; they cannot receive email.
+
+All database access stays on the server. Regular queries are scoped to the authenticated user by `src/lib/db/query.ts`; privileged admin operations require a fresh database-backed admin check. No database URLs or privileged database clients are exposed to the browser. Passwords use salted scrypt hashes. Random session and verification/reset tokens are stored only as SHA-256 hashes. Password resets revoke existing sessions.
+
+Signup verification and password resets use Resend. Set `RESEND_API_KEY` and a verified `EMAIL_FROM` sender for email delivery. Old Supabase environment variables are no longer used and may be removed.
+
+Validation commands:
+
+```bash
+pnpm test:db
+pnpm test:http  # with the app running at TEST_BASE_URL, default localhost:3001
+pnpm build
+```
+
+The database checks use temporary users and records, then remove them. HTTP checks log in with the seeded accounts and revoke their test sessions afterward. They do not send email.
 
 ---
 

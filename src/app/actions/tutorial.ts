@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { TUTORIALS, getTutorialByNumber } from "@/config/tutorials";
 import { UR5, SCARA, PLANAR_3DOF } from "@/config/robots";
 
@@ -45,10 +45,10 @@ const PASS_THRESHOLD_PERCENT = 50;
 export async function startTutorial(
   tutorialNumber: number,
 ): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
@@ -59,7 +59,7 @@ export async function startTutorial(
   // logic already computed client-side in the /tutorials list page.
   // A user could otherwise type /tutorials/5 directly in the URL bar.
   if (tutorial.prerequisiteNumbers.length > 0) {
-    const { data: completedRows } = await supabase
+    const { data: completedRows } = await db
       .from("tutorial_progress")
       .select("tutorial_number")
       .eq("user_id", user.id)
@@ -82,7 +82,7 @@ export async function startTutorial(
 
   // Insert only if no row exists yet — ignore conflict on the UNIQUE
   // constraint rather than erroring on repeat visits.
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("tutorial_progress")
     .select("id")
     .eq("user_id", user.id)
@@ -90,7 +90,7 @@ export async function startTutorial(
     .single();
 
   if (!existing) {
-    const { error: insertError } = await supabase
+    const { error: insertError } = await db
       .from("tutorial_progress")
       .insert({
         user_id: user.id,
@@ -140,10 +140,10 @@ export async function submitTutorial({
   handsOnPassed?: boolean;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
@@ -176,7 +176,7 @@ export async function submitTutorial({
   let handsOnPassed = true; // no hands-on task = trivially satisfied
 
   if (tutorialNumber === 10) {
-    const { data: designRows } = await supabase
+    const { data: designRows } = await db
       .from("robot_designs")
       .select("dh_parameters, benchmark_results")
       .eq("user_id", user.id)
@@ -212,7 +212,7 @@ export async function submitTutorial({
   const passed = quizPassed && handsOnPassed;
 
   // Fetch existing row to preserve started_at and time_spent_minutes calc
-  const { data: existingRow } = await supabase
+  const { data: existingRow } = await db
     .from("tutorial_progress")
     .select("started_at")
     .eq("user_id", user.id)
@@ -229,7 +229,7 @@ export async function submitTutorial({
       )
     : null;
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await db
     .from("tutorial_progress")
     .update({
       // Only mark completed_at if they actually passed — a below-threshold

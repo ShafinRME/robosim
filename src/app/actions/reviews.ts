@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { revalidatePath } from "next/cache";
 
 export interface PublicReview {
@@ -27,9 +27,9 @@ interface ReviewRow {
 
 // ── Fetch approved reviews for public display ────────────────────────────────
 export async function getApprovedReviews(): Promise<PublicReview[]> {
-  const supabase = await createClient();
+  const db = await createClient();
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("reviews")
     .select(
       `
@@ -63,11 +63,11 @@ export async function submitReview(formData: FormData): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return { success: false, error: "You must be logged in to leave a review" };
@@ -89,7 +89,7 @@ export async function submitReview(formData: FormData): Promise<{
   }
 
   // Check if user already has a review — prevent duplicates
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("reviews")
     .select("id")
     .eq("user_id", user.id)
@@ -102,7 +102,7 @@ export async function submitReview(formData: FormData): Promise<{
     };
   }
 
-  const { error } = await supabase.from("reviews").insert({
+  const { error } = await db.from("reviews").insert({
     user_id: user.id,
     rating,
     text,

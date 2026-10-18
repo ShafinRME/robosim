@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { RobotConfig } from "@/types/robot";
 import { UR5, SCARA, PLANAR_3DOF } from "@/config/robots";
 
@@ -52,10 +52,10 @@ export async function saveRobotDesign({
   error?: string;
   isCustom?: boolean;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
@@ -75,7 +75,7 @@ export async function saveRobotDesign({
   // degrading every future query against this user's rows (including the
   // capstone grading check in tutorial.ts) and growing JSONB storage with
   // no bound. 20 comfortably covers real iterative attempts.
-  const { count: existingCount, error: countError } = await supabase
+  const { count: existingCount, error: countError } = await db
     .from("robot_designs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
@@ -99,7 +99,7 @@ export async function saveRobotDesign({
 
   const custom = isCustomDesign(config);
 
-  const { error } = await supabase.from("robot_designs").insert({
+  const { error } = await db.from("robot_designs").insert({
     user_id: user.id,
     name: name.trim(),
     description: description.trim(),
@@ -129,14 +129,14 @@ export async function getMyRobotDesigns(): Promise<{
   designs?: SavedDesignSummary[];
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("robot_designs")
     .select("id, name, created_at, benchmark_results, dh_parameters")
     .eq("user_id", user.id)
@@ -153,18 +153,15 @@ export async function getMyRobotDesigns(): Promise<{
 export async function deleteRobotDesign(
   designId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) return { success: false, error: "Not authenticated" };
 
-  // .eq("user_id", user.id) here is defense in depth on top of RLS, not a
-  // substitute for it — RLS's "using (auth.uid() = user_id)" is what
-  // actually enforces this at the DB level, this just avoids a wasted
-  // round trip if someone passes another user's id.
-  const { error } = await supabase
+  // The server query layer also scopes every operation to the current user.
+  const { error } = await db
     .from("robot_designs")
     .delete()
     .eq("id", designId)

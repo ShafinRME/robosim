@@ -30,7 +30,7 @@ const FOOTER_LINKS = {
 const TECH_STACK = [
   { label: "Next.js 16", color: "#fff" },
   { label: "Three.js", color: "#7F77DD" },
-  { label: "Supabase", color: "#1D9E75" },
+  { label: "Neon PostgreSQL", color: "#1D9E75" },
   { label: "TypeScript", color: "#378ADD" },
   { label: "Tailwind", color: "#D85A30" },
 ];

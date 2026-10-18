@@ -1,22 +1,22 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import LogoutButton from "./LogoutButton";
 import MobileMenu from "./MobileMenu";
 import SimulatorButton from "./SimulatorButton";
 import NavLinks from "./NavLinks";
 
 export default async function Navbar() {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   let firstName: string | null = null;
   let role: string = "normal";
   let cooldownUntil: string | null = null;
 
   if (user) {
-    const { data: profile } = await supabase
+    const { data: profile } = await db
       .from("profiles")
       .select("first_name, role")
       .eq("id", user.id)
@@ -25,7 +25,7 @@ export default async function Navbar() {
     role = profile?.role ?? "normal";
 
     if (role === "normal") {
-      const { data: limits } = await supabase
+      const { data: limits } = await db
         .from("session_limits")
         .select("cooldown_until")
         .eq("user_id", user.id)

@@ -1,30 +1,7 @@
 import Link from "next/link";
 import AuthBackground from "@/components/auth/AuthBackground";
 import SubmitButton from "@/components/auth/SubmitButton";
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
-
-async function resetPassword(formData: FormData) {
-  "use server";
-  const supabase = await createClient();
-  const email = formData.get("email") as string;
-
-  if (!email || !email.includes("@")) {
-    redirect("/auth/forgot-password?error=Please+enter+a+valid+email");
-  }
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://robosim-bd.vercel.app"}/auth/reset-password`,
-  });
-
-  if (error) {
-    redirect(
-      `/auth/forgot-password?error=${encodeURIComponent(error.message)}`,
-    );
-  }
-
-  redirect("/auth/forgot-password?message=Check+your+email+for+a+reset+link");
-}
+import { requestPasswordReset as resetPassword } from "../actions";
 
 export default async function ForgotPasswordPage({
   searchParams,

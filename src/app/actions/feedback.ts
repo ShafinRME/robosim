@@ -1,16 +1,16 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 export async function submitFeedback(formData: FormData): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   let name = (formData.get("name") as string)?.trim();
   let email = (formData.get("email") as string)?.trim();
@@ -19,7 +19,7 @@ export async function submitFeedback(formData: FormData): Promise<{
 
   // Logged-in users: always use verified account details, ignore client input
   if (user) {
-    const { data: profile } = await supabase
+    const { data: profile } = await db
       .from("profiles")
       .select("first_name, last_name, email")
       .eq("id", user.id)
@@ -64,7 +64,7 @@ export async function submitFeedback(formData: FormData): Promise<{
     Date.now() - 24 * 60 * 60 * 1000,
   ).toISOString();
 
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await db
     .from("feedback")
     .select("id", { count: "exact", head: true })
     .eq("email", email)
@@ -78,7 +78,7 @@ export async function submitFeedback(formData: FormData): Promise<{
     };
   }
 
-  const { error } = await supabase.from("feedback").insert({
+  const { error } = await db.from("feedback").insert({
     user_id: user?.id ?? null,
     name,
     email,

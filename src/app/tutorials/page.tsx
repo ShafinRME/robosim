@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { TUTORIALS } from "@/config/tutorials";
 import TutorialGrid from "@/components/tutorial/TutorialGrid";
 
@@ -11,14 +11,14 @@ export interface TutorialProgressRow {
 }
 
 export default async function TutorialsPage() {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) redirect("/auth/login?redirect=/tutorials");
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("first_name, role")
     .eq("id", user.id)
@@ -31,7 +31,7 @@ export default async function TutorialsPage() {
         ? "/dashboard/premium"
         : "/dashboard";
 
-  const { data: progressRows } = await supabase
+  const { data: progressRows } = await db
     .from("tutorial_progress")
     .select("tutorial_number, completed_at, score")
     .eq("user_id", user.id);

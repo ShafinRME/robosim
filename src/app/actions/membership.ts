@@ -1,7 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/db/server";
+import { expireMembership } from "@/lib/auth/core";
 
 // ── Check if current user's membership is still valid ─────────────────────────
 export async function checkMembershipExpiry(): Promise<{
@@ -12,11 +12,11 @@ export async function checkMembershipExpiry(): Promise<{
   wasDowngraded: boolean;
   error?: string;
 }> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return {
@@ -30,7 +30,7 @@ export async function checkMembershipExpiry(): Promise<{
   }
 
   // Get current role from DB
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role")
     .eq("id", user.id)
@@ -48,7 +48,7 @@ export async function checkMembershipExpiry(): Promise<{
   }
 
   // Premium user — check active membership
-  const { data: membership } = await supabase
+  const { data: membership } = await db
     .from("memberships")
     .select("expires_at, is_active")
     .eq("user_id", user.id)
@@ -99,30 +99,12 @@ export async function checkMembershipExpiry(): Promise<{
 }
 
 // ── Internal: downgrade a user from premium → normal ─────────────────────────
-// Uses service client to bypass RLS since we're writing another user's role.
+// The database rechecks the actual membership expiry before changing a role.
 async function downgradeToNormal(
   userId: string,
   expiredAt?: string,
 ): Promise<void> {
-  const admin = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!,
-  );
-
-  // Flip role back to normal
-  await admin
-    .from("profiles")
-    .update({ role: "normal", updated_at: new Date().toISOString() })
-    .eq("id", userId);
-
-  // Mark membership as inactive
-  if (expiredAt) {
-    await admin
-      .from("memberships")
-      .update({ is_active: false })
-      .eq("user_id", userId)
-      .eq("is_active", true);
-  }
+  await expireMembership(userId);
 
   console.log(
     `[MEMBERSHIP] User ${userId} downgraded to normal — expired at ${expiredAt ?? "unknown"}`,

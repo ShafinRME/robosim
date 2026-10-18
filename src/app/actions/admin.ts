@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin, getServiceClient } from "@/lib/supabase/admin-guard";
+import { requireAdmin, getServiceClient } from "@/lib/auth/admin-guard";
 import { sendEmail } from "@/lib/email/send";
 import {
   paymentConfirmationEmailTemplate,
@@ -45,7 +45,7 @@ export async function getAdminOverview(): Promise<{
       .from("tutorial_progress")
       .select("id", { count: "exact", head: true })
       .not("completed_at", "is", null),
-    admin.from("payments").select("amount_bdt").eq("status", "success"),
+    admin.from("payments").select("amount_bdt").eq("status", "approved"),
   ]);
 
   const totalRevenue = (payments ?? []).reduce(
@@ -102,11 +102,7 @@ export async function getAdminUsers(
     .order("created_at", { ascending: false });
 
   if (search.trim()) {
-    // Search across name and email — sanitized via Supabase's query builder,
-    // never raw string concatenation into SQL.
-    query = query.or(
-      `first_name.ilike.%${search}%,last_name.ilike.%${search}%,email.ilike.%${search}%`,
-    );
+    query = query.searchProfiles(search.trim());
   }
 
   const from = (page - 1) * USERS_PER_PAGE;

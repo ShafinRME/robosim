@@ -1,20 +1,23 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
+import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
+  const db = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
-  const { data: profile } = await supabase
+  if (!user) redirect("/auth/login");
+
+  const { data: profile } = await db
     .from("profiles")
     .select("first_name, role")
-    .eq("id", user!.id)
+    .eq("id", user.id)
     .single();
 
   return (

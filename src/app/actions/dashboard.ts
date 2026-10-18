@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 export interface DashboardData {
   profile: {
@@ -34,11 +34,11 @@ export interface DashboardData {
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
-  const supabase = await createClient();
+  const db = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await db.auth.getUser();
 
   if (!user) {
     return {
@@ -50,24 +50,24 @@ export async function getDashboardData(): Promise<DashboardData> {
   }
 
   const [profileRes, limitsRes, tutorialRes, sessionsRes] = await Promise.all([
-    supabase
+    db
       .from("profiles")
       .select(
         "first_name, last_name, email, role, university, department, avatar_url, created_at",
       )
       .eq("id", user.id)
       .single(),
-    supabase
+    db
       .from("session_limits")
       .select("session_start, session_end, cooldown_until, total_time_today")
       .eq("user_id", user.id)
       .single(),
-    supabase
+    db
       .from("tutorial_progress")
       .select("tutorial_number, completed_at, score")
       .eq("user_id", user.id)
       .order("tutorial_number", { ascending: true }),
-    supabase
+    db
       .from("simulation_sessions")
       .select("id, started_at, ended_at, duration_minutes, robot_used")
       .eq("user_id", user.id)
